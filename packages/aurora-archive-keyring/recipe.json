@@ -4,5 +4,5 @@
   "kind": "native",
   "changes": "Raise the Aurora repository apt pin from 990 to 995 so Aurora packages stay preferred even when APT::Default-Release or apt -t (priority 990) is set, without forcing downgrades.",
   "alarm": ["aurora-keyring"],
-  "notes": "keys/aurora-debian-archive.asc is the owner's production public key (keys/README.md). A local development build adds keys/development.asc from scripts/dev-signing-key; it is never committed, and publication refuses a keyring that contains it."
+  "notes": "keys/aurora-ubuntu-archive.asc is the owner's production public key (keys/README.md). A local development build adds keys/development.asc from scripts/dev-signing-key; it is never committed, and publication refuses a keyring that contains it."
 }

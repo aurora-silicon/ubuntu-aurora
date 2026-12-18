@@ -4,10 +4,10 @@ on:
     inputs:
       profile:
         type: choice
-        options: [debian-minimal, debian-kde, debian-gnome]
-        default: debian-minimal
+        options: [ubuntu-minimal, ubuntu-gnome]
+        default: ubuntu-minimal
       image-run:
-        description: Successful Debian Aurora images workflow run ID (main branch)
+        description: Successful Ubuntu Aurora images workflow run ID (main branch)
         required: true
       delivery-revision:
         description: Optional authenticated delivery revision (stage1b23)

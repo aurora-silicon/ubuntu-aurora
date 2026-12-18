@@ -6,7 +6,7 @@
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 dir=${1:?directory for the keyring required}
-key=$root/packages/aurora-archive-keyring/keys/aurora-debian-archive.asc
+key=$root/packages/aurora-archive-keyring/keys/aurora-ubuntu-archive.asc
 expected=$(awk 'NF {print $1; exit}' "$root/keys/fingerprint.txt")
 actual=$(gpg --show-keys --with-colons "$key" | awk -F: '$1=="fpr" {print $10; exit}')
 if [[ -z $expected || $actual != "$expected" ]]; then

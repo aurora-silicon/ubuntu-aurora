@@ -1,11 +1,11 @@
 #!/bin/bash
-# Build Aurora's Debian testing packages from packages/<name> recipes in a clean,
-# unprivileged Debian testing build root (sbuild's unshare backend).
+# Build Aurora's Ubuntu 26.04 packages from packages/<name> recipes in a clean,
+# unprivileged Ubuntu 26.04 build root (sbuild's unshare backend).
 #
 #   scripts/build-package [--cross] NAME...
 #
 # Native AArch64 builds are the reference (CI). On another host, --cross
-# builds the arm64 packages with Debian's cross toolchain; without it the
+# builds the arm64 packages with Ubuntu's cross toolchain; without it the
 # arm64 build root runs under qemu-user binfmt emulation. Binary packages are
 # written to out/packages/ (or $AURORA_PACKAGES_DIR), which later builds in
 # the same run also use.
@@ -35,11 +35,13 @@ else
   chroot_arch=arm64
 fi
 
-read -r suite mirror < <(python3 -c '
+read -r suite mirror amd64_mirror keyring < <(python3 -c '
 import json, sys
 base = json.load(open(sys.argv[1]))
-print(base["suite"], base["mirror"])' "$root/images/base.json")
+print(base["suite"], base["mirror"], base.get("amd64_mirror", base["mirror"]), base["keyring"])' "$root/images/base.json")
 components=$(python3 -c 'import json, sys; print(" ".join(json.load(open(sys.argv[1]))["components"]))' \
+  "$root/images/base.json")
+pockets=$(python3 -c 'import json, sys; b = json.load(open(sys.argv[1])); print(" ".join(b.get("pockets", [b["suite"]])))' \
   "$root/images/base.json")
 snapshot=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["snapshot"])' "$root/images/base.json")
 
@@ -49,12 +51,20 @@ mkdir -p "$(dirname -- "$chroot")"
 exec 9> "$chroot.lock"
 flock 9
 if [[ ! -f $chroot ]]; then
+  sources=()
+  for pocket in $pockets; do
+    if [[ $chroot_arch == amd64 && $amd64_mirror != "$mirror" ]]; then
+      sources+=("deb [arch=amd64 signed-by=$keyring] $amd64_mirror $pocket $components")
+      sources+=("deb [arch=arm64 signed-by=$keyring] $mirror $pocket $components")
+    else
+      sources+=("deb [signed-by=$keyring] $mirror $pocket $components")
+    fi
+  done
   mmdebstrap --mode=unshare --format=tar --variant=buildd --architectures="$chroot_arch" \
     --include=ca-certificates \
-    --components="${components// /,}" \
     --aptopt='Acquire::Check-Valid-Until "false"' \
     --aptopt='Acquire::Retries "5"' \
-    "$suite" "$chroot.part" "$mirror"
+    "$suite" "$chroot.part" "${sources[@]}"
   mv -- "$chroot.part" "$chroot"
 fi
 flock -u 9

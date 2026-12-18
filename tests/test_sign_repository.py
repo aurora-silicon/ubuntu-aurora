@@ -280,7 +280,7 @@ class SignedSnapshots(unittest.TestCase):
 
     def test_a_deployment_stops_when_a_left_out_channel_cannot_be_read(self):
         floors = {channel: str(self.work / 'nothing-served') for channel in signer.CHANNELS}
-        floors['edge'] = 'https://aurorasilicon.org/debian-aurora/edge/dists/aurora-edge/InRelease'
+        floors['edge'] = 'https://aurorasilicon.org/ubuntu-aurora/edge/dists/aurora-edge/InRelease'
         for failure, refused in ((urllib.error.HTTPError('', 503, 'Service Unavailable', {}, None), True),
                                  (urllib.error.URLError('timed out'), True),
                                  (urllib.error.HTTPError('', 404, 'Not Found', {}, None), False)):
@@ -521,7 +521,7 @@ class StageChannels(unittest.TestCase):
 
     def live(self, failure):
         """stage() with the live Testing Release file answering failure."""
-        floors = {'testing': 'https://aurorasilicon.org/debian-aurora/testing/dists/aurora/InRelease'}
+        floors = {'testing': 'https://aurorasilicon.org/ubuntu-aurora/testing/dists/aurora/InRelease'}
         with mock.patch.object(urllib.request, 'urlopen', side_effect=failure), \
                 mock.patch.object(stager.checker.time, 'sleep'):
             return self.stage(floors=floors)
@@ -731,7 +731,7 @@ class AptClient(unittest.TestCase):
         shutil.copyfile(self.AURORA_PREF, self.work / 'etc/preferences.d/aurora.pref')
         self.serve_repository('aurora', signer.ORIGIN, 'aurora',
                               [('mesa', '1.0-1+aurora1'), ('firefox', '1.0-1+aurora1'), ('upower', '1.0-1+aurora1')])
-        self.serve_repository('debian', 'Debian', 'testing',
+        self.serve_repository('ubuntu', 'Ubuntu', 'resolute',
                               [('mesa', '2.0-1'), ('firefox', '2.0-1'), ('upower', '2.0-1'),
                                ('asahi-audio', '1.0-1'), ('alsa-ucm-conf-asahi', '1.0-1'),
                                ('speakersafetyd', '3.0.0-1')])
@@ -748,13 +748,13 @@ class AptClient(unittest.TestCase):
         status, policy = self.apt('apt-cache', 'policy')
         self.assertEqual(status, 0, policy)
         self.assertRegex(policy, r'(?m)^\s*995\s+\S+\s+aurora/main\b')
-        # Aurora wins over newer Debian and third-party packages, including with -t testing (priority 990).
-        for options in ((), ('-t', 'testing')):
+        # Aurora wins over newer Ubuntu and third-party packages, including with -t resolute (priority 990).
+        for options in ((), ('-t', 'resolute')):
             self.assertEqual(self.candidate('firefox', *options), '1.0-1+aurora1')
             self.assertEqual(self.candidate('upower', *options), '1.0-1+aurora1')
             # Priority 995 does not force downgrades of a higher installed version.
             self.assertEqual(self.candidate('mesa', *options), '2.0-1')
-        status, upgrade = self.apt('apt-get', 'upgrade', '-s', '-t', 'testing')
+        status, upgrade = self.apt('apt-get', 'upgrade', '-s', '-t', 'resolute')
         self.assertEqual(status, 0, upgrade)
         self.assertNotIn('Inst upower [1.0-1+aurora1] (2.0-1', upgrade)
         self.assertNotIn('Inst mesa [2.0-1] (1.0-1+aurora1', upgrade)

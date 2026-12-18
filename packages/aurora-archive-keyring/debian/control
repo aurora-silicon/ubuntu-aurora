@@ -4,14 +4,14 @@ Priority: optional
 Maintainer: Aurora Silicon <noreply@aurorasilicon.org>
 Build-Depends: debhelper-compat (= 13), gpg
 Standards-Version: 4.7.2
-Homepage: https://github.com/aurora-silicon/debian-aurora
+Homepage: https://github.com/aurora-silicon/ubuntu-aurora
 Rules-Requires-Root: no
 
 Package: aurora-archive-keyring
 Architecture: all
 Multi-Arch: foreign
 Depends: ${misc:Depends}
-Description: archive key and package pin of Aurora's Debian testing packages
- The public key that signs Aurora's Debian testing package repository, and an apt
- preference (priority 995) that keeps Aurora's builds of Debian packages
- installed in place of Debian's own.
+Description: archive key and package pin of Aurora's Ubuntu 26.04 packages
+ The public key that signs Aurora's Ubuntu 26.04 package repository, and an apt
+ preference (priority 995) that keeps Aurora's builds of Ubuntu packages
+ installed in place of Ubuntu's own.

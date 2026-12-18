@@ -1,4 +1,4 @@
-name: Deploy Debian Aurora apt repository to GitHub Pages
+name: Deploy Ubuntu Aurora apt repository to GitHub Pages
 on:
   # A Release file is valid for seven days (scripts/sign-repository.py), so
   # every served channel is signed again daily; a few missed runs do not
@@ -17,7 +17,7 @@ on:
         description: Optional signed snapshot release tag to serve at /stable/ (blank auto-resolves latest)
         default: ''
       edge-tag:
-        description: Optional assertion of the Debian snapshot tag in the adopted Edge train
+        description: Optional assertion of the Ubuntu snapshot tag in the adopted Edge train
         default: ''
       dry-run:
         description: Verify signatures and assemble site/ without deploying to GitHub Pages
@@ -41,18 +41,18 @@ on:
         type: boolean
         default: false
     secrets:
-      DEBIAN_SIGNING_KEY:
+      UBUNTU_SIGNING_KEY:
         description: >-
           Resolved from the testing-signing environment in the refresh job
           (the environment secret takes precedence over a passed value)
         required: false
-      DEBIAN_SIGNING_PASSPHRASE:
+      UBUNTU_SIGNING_PASSPHRASE:
         description: >-
           Resolved from the testing-signing environment in the refresh job
           (the environment secret takes precedence over a passed value)
         required: false
 permissions: {}
-# Only the deploy job takes the debian-aurora-pages concurrency group, so a run
+# Only the deploy job takes the ubuntu-aurora-pages concurrency group, so a run
 # waiting at approve-stable holds up no other run's signing and deployment.
 defaults:
   run:
@@ -62,7 +62,7 @@ jobs:
   # keeps its served snapshot unless requested, and Edge takes its snapshot
   # from the adopted train. The staged InRelease files go to the signer.
   stage:
-    if: github.repository == 'aurora-silicon/debian-aurora' && (github.ref == 'refs/heads/main' || inputs.dry-run)
+    if: github.repository == 'aurora-silicon/ubuntu-aurora' && (github.ref == 'refs/heads/main' || inputs.dry-run)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -160,27 +160,27 @@ jobs:
           path: metadata
       - name: Prepare the isolated signer before loading credentials
         run: |
-          docker build -t debian-aurora-signer - <<'EOF'
-          FROM debian:testing
+          docker build -t ubuntu-aurora-signer - <<'EOF'
+          FROM ubuntu:26.04
           RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
                 apt-utils gnupg gpgv python3 xz-utils && rm -rf /var/lib/apt/lists/*
           EOF
       - name: Sign each channel's Release file again
         env:
-          DEBIAN_SIGNING_KEY: ${{ secrets.DEBIAN_SIGNING_KEY }}
-          DEBIAN_SIGNING_PASSPHRASE: ${{ secrets.DEBIAN_SIGNING_PASSPHRASE }}
+          UBUNTU_SIGNING_KEY: ${{ secrets.UBUNTU_SIGNING_KEY }}
+          UBUNTU_SIGNING_PASSPHRASE: ${{ secrets.UBUNTU_SIGNING_PASSPHRASE }}
           TAGS: ${{ needs.stage.outputs.tags }}
         run: |
           set -euo pipefail
-          if [[ -z $DEBIAN_SIGNING_KEY ]]; then
-            echo 'The testing-signing job did not receive DEBIAN_SIGNING_KEY.' >&2
+          if [[ -z $UBUNTU_SIGNING_KEY ]]; then
+            echo 'The testing-signing job did not receive UBUNTU_SIGNING_KEY.' >&2
             exit 1
           fi
           channels=$(jq -r 'keys[]' <<<"$TAGS")
-          docker run --rm --network none -e DEBIAN_SIGNING_KEY -e DEBIAN_SIGNING_PASSPHRASE -e CHANNELS="$channels" \
-            -v "$PWD:/src" -w /src debian-aurora-signer bash -euo pipefail -c '
+          docker run --rm --network none -e UBUNTU_SIGNING_KEY -e UBUNTU_SIGNING_PASSPHRASE -e CHANNELS="$channels" \
+            -v "$PWD:/src" -w /src ubuntu-aurora-signer bash -euo pipefail -c '
               export GNUPGHOME=$(mktemp -d) PYTHONDONTWRITEBYTECODE=1
-              printf "%s\n" "$DEBIAN_SIGNING_KEY" | gpg --batch --quiet --import
+              printf "%s\n" "$UBUNTU_SIGNING_KEY" | gpg --batch --quiet --import
               for channel in $CHANNELS; do
                 python3 scripts/sign-repository.py --production --refresh "metadata/$channel" --channel "$channel" \
                   --output "refreshed/$channel"
@@ -231,7 +231,7 @@ jobs:
 
           mkdir -p site
           touch site/.nojekyll
-          cp packages/aurora-archive-keyring/keys/aurora-debian-archive.asc site/aurora-debian-archive.asc
+          cp packages/aurora-archive-keyring/keys/aurora-ubuntu-archive.asc site/aurora-ubuntu-archive.asc
 
           index_items=""
           snapshots='{}'
@@ -240,8 +240,8 @@ jobs:
             [[ $tag =~ ^${channel}-[0-9]{8}\.[0-9]+$ ]]
             work="$RUNNER_TEMP/snap-$channel"
             mkdir -p "$work" "site/$channel"
-            asset=debian-aurora-repository.tar
-            if [[ $channel == edge ]]; then asset=debian-aurora-edge-repository.tar; fi
+            asset=ubuntu-aurora-repository.tar
+            if [[ $channel == edge ]]; then asset=ubuntu-aurora-edge-repository.tar; fi
             gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$work" --pattern "$asset"
             python3 -m tarfile --filter data -e "$work/$asset" "site/$channel"
             rm -rf "$work"
@@ -269,10 +269,10 @@ jobs:
           cat > site/index.html <<HTML
           <!doctype html>
           <html lang="en">
-          <head><meta charset="utf-8"><title>Aurora Debian Archive</title></head>
+          <head><meta charset="utf-8"><title>Aurora Ubuntu Archive</title></head>
           <body>
-          <h1>Aurora, based on Debian testing — APT Archive</h1>
-          <p>Archive signing key (<a href="aurora-debian-archive.asc">aurora-debian-archive.asc</a>): <code>${expected_fpr}</code></p>
+          <h1>Aurora, based on Ubuntu 26.04 — APT Archive</h1>
+          <p>Archive signing key (<a href="aurora-ubuntu-archive.asc">aurora-ubuntu-archive.asc</a>): <code>${expected_fpr}</code></p>
           <ul>
           ${index_items}</ul>
           </body>
@@ -294,7 +294,7 @@ jobs:
     if: ${{ !cancelled() && !inputs.dry-run && needs.stage.result == 'success' && needs.assemble.result == 'success' }}
     runs-on: ubuntu-24.04
     concurrency:
-      group: debian-aurora-pages
+      group: ubuntu-aurora-pages
       cancel-in-progress: false
     environment:
       name: github-pages
@@ -323,7 +323,7 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends gnupg gpgv >/dev/null
           keyring=$(bash scripts/archive-keyring "$RUNNER_TEMP")
           [[ $(python3 scripts/edge.py adoption) == "$EDGE_ADOPTION" ]] ||
-            { echo 'The adopted Debian Edge snapshot changed during deployment. Retry against the new train.' >&2; exit 1; }
+            { echo 'The adopted Ubuntu Edge snapshot changed during deployment. Retry against the new train.' >&2; exit 1; }
           python3 scripts/check-repository.py --deploying "$SNAPSHOTS" --keyring "$keyring"
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - id: deploy

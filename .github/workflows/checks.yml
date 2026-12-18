@@ -17,21 +17,21 @@ defaults:
 jobs:
   checks:
     runs-on: >-
-      ${{ vars.AURORA_NAMESPACE_CI == 'on' && github.repository == 'aurora-silicon/debian-aurora' &&
+      ${{ vars.AURORA_NAMESPACE_CI == 'on' && github.repository == 'aurora-silicon/ubuntu-aurora' &&
           ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
            (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && github.actor != 'dependabot[bot]')) &&
           'namespace-profile-linux-amd64-build' || 'ubuntu-24.04' }}
-    # Debian testing's own tools: check-basics follows its systemd's logind
+    # Ubuntu 26.04's own tools: check-basics follows its systemd's logind
     # lookup, the bootchain tests need dtc, and the repository tests run apt,
     # apt-ftparchive and gpg.
-    container: debian:testing
+    container: ubuntu:26.04
     steps:
       - name: Install the test tools
         run: |
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-            apt-utils ca-certificates device-tree-compiler dpkg-dev e2fsprogs git gnupg gpgv \
-            python3 python3-yaml systemd xz-utils >/dev/null
+            apt-utils ca-certificates debian-archive-keyring device-tree-compiler dpkg-dev e2fsprogs git gnupg gpgv \
+            python3 python3-yaml systemd ubuntu-keyring xz-utils >/dev/null
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false

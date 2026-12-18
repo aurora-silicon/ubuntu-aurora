@@ -47,7 +47,7 @@ import tempfile
 import edge
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSET = 'debian-aurora-repository.tar'
+ASSET = 'ubuntu-aurora-repository.tar'
 TAG = re.compile(r'(?P<channel>[a-z]+)-(?P<date>[0-9]{8})\.(?P<sequence>[0-9]+)')
 # Releases tried per channel after the given tag. A channel's served snapshot is
 # normally its newest or next newest release.

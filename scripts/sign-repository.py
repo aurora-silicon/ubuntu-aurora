@@ -252,7 +252,7 @@ def refresh(snapshot, output, channel, fingerprint, now):
 
 def sign(dists, fingerprint):
     common = ['gpg', '--batch', '--yes', '--pinentry-mode', 'loopback', '--local-user', fingerprint]
-    passphrase = os.environ.get('DEBIAN_SIGNING_PASSPHRASE', '')
+    passphrase = os.environ.get('UBUNTU_SIGNING_PASSPHRASE', '')
     common += ['--passphrase-fd', '0']
     run(common + ['--clearsign', '--output', str(dists / 'InRelease'), str(dists / 'Release')],
         input=passphrase.encode())

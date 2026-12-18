@@ -131,7 +131,7 @@ def download(url, digest, cache):
     partial = Path(name)
     try:
         with os.fdopen(descriptor, 'wb') as output:
-            request = urllib.request.Request(url, headers={'User-Agent': 'debian-aurora-builder'})
+            request = urllib.request.Request(url, headers={'User-Agent': 'ubuntu-aurora-builder'})
             with urllib.request.urlopen(request, timeout=300) as response:
                 shutil.copyfileobj(response, output)
         observed = sha256(partial)

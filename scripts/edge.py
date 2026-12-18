@@ -14,10 +14,10 @@ import urllib.request
 
 from recipe import ROOT, sha256
 
-REPOSITORY = 'aurora-silicon/debian-aurora'
-FEED = 'https://aurorasilicon.org/debian-aurora/edge'
+REPOSITORY = 'aurora-silicon/ubuntu-aurora'
+FEED = 'https://aurorasilicon.org/ubuntu-aurora/edge'
 SUITE = 'aurora-edge'
-ASSET = 'debian-aurora-edge-repository.tar'
+ASSET = 'ubuntu-aurora-edge-repository.tar'
 RECORD = 'edge-sources.json'
 RELEASE_FIELD = 'Aurora-Edge-Sources-SHA256'
 ADOPTED_TRAIN = ('https://raw.githubusercontent.com/aurora-silicon/aurora-distributions/'
@@ -25,7 +25,7 @@ ADOPTED_TRAIN = ('https://raw.githubusercontent.com/aurora-silicon/aurora-distri
 TAG = re.compile(r'edge-[0-9]{8}\.[1-9][0-9]*')
 REVISION = re.compile(r'[0-9a-f]{40}')
 SHA256 = re.compile(r'[0-9a-f]{64}')
-PROFILES = {'debian-kde', 'debian-gnome', 'debian-minimal'}
+PROFILES = {'ubuntu-gnome', 'ubuntu-minimal'}
 BRANCHES = {'linux': 'main', 'mesa': 'aurora-wip'}
 RECIPES = {'linux-aurora': 'linux', 'mesa': 'mesa', 'mesa-aurora-fex-guest': 'mesa', 'aurora-flatpak-gl': 'mesa'}
 REQUIRED = {
@@ -205,19 +205,19 @@ def image_proof(root, profile, repository, record):
         if digest != packaged_file(paths[name], member):
             raise ValueError(f'installed {member} differs from its signed Edge package')
         files[field] = 'sha256:' + digest
-    return {'schema': 2, 'distribution': 'debian', 'profile': profile, 'channel': 'edge',
+    return {'schema': 2, 'distribution': 'ubuntu', 'profile': profile, 'channel': 'edge',
             'snapshot': record['snapshot'], 'feed': FEED, 'packaged_sources': record['packaged_sources'],
             'files': files, 'packages': {name: dict(package, sha256='sha256:' + package['sha256'])
                                          for name, package in packages.items()}}
 
 
 def adoption(train):
-    """Only the adopted v3 train on aurora-distributions/main can select a Debian snapshot."""
-    entry = train.get('distributions', {}).get('debian')
+    """Only the adopted v3 train on aurora-distributions/main can select an Ubuntu snapshot."""
+    entry = train.get('distributions', {}).get('ubuntu')
     if entry is None:
         return None
     if train['schema_version'] != 3 or entry['repository'] != REPOSITORY:
-        raise ValueError('invalid adopted Debian Edge distribution')
+        raise ValueError('invalid adopted Ubuntu Edge distribution')
     return valid_tag(entry['snapshot']), verify_pair(train['pair'])
 
 

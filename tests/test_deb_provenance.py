@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 import deb_provenance as provenance
 import recipe
 
-REPOSITORY = 'aurora-silicon/debian-aurora'
+REPOSITORY = 'aurora-silicon/ubuntu-aurora'
 RUN = 42
 COMMIT = 'a' * 40
 REF = 'refs/heads/main'
@@ -56,7 +56,7 @@ class NamespaceGateTests(unittest.TestCase):
                  'GITHUB_EVENT_NAME': 'push'}
         cases = [({}, 'true'), ({'GITHUB_EVENT_NAME': 'workflow_dispatch'}, 'true'),
                  ({'GITHUB_REF': 'refs/heads/Main'}, 'false'),
-                 ({'GITHUB_REPOSITORY': 'Aurora-Silicon/debian-aurora'}, 'false'),
+                 ({'GITHUB_REPOSITORY': 'Aurora-Silicon/ubuntu-aurora'}, 'false'),
                  ({'GITHUB_WORKFLOW_REF': valid['GITHUB_WORKFLOW_REF'].replace('packages.yml', 'Packages.yml')}, 'false'),
                  ({'NAMESPACE_OPT_IN': 'On'}, 'false'), ({'NAMESPACE_REQUESTED': 'false'}, 'false'),
                  ({'GITHUB_EVENT_NAME': 'pull_request'}, 'false')]
@@ -86,7 +86,7 @@ class NamespaceGateTests(unittest.TestCase):
     def test_deploy_pages_workflow_call_forwards_signing_secrets(self):
         deploy_pages = yaml.load((ROOT / '.github/workflows/deploy-pages.yml').read_text(), Loader=yaml.BaseLoader)
         packages = yaml.load((ROOT / '.github/workflows/packages.yml').read_text(), Loader=yaml.BaseLoader)
-        expected = ('DEBIAN_SIGNING_KEY', 'DEBIAN_SIGNING_PASSPHRASE')
+        expected = ('UBUNTU_SIGNING_KEY', 'UBUNTU_SIGNING_PASSPHRASE')
         self.assertEqual(deploy_pages['jobs']['refresh']['environment'], 'testing-signing')
         declared = deploy_pages['on']['workflow_call']['secrets']
         for name in expected:

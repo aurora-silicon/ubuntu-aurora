@@ -44,9 +44,9 @@ jobs:
         run: |
           allowed=false
           if [ "$NAMESPACE_REQUESTED" = true ] && [ "$NAMESPACE_OPT_IN" = on ] &&
-             [ "$GITHUB_REPOSITORY" = aurora-silicon/debian-aurora ] &&
+             [ "$GITHUB_REPOSITORY" = aurora-silicon/ubuntu-aurora ] &&
              [ "$GITHUB_REF" = refs/heads/main ] &&
-             [ "$GITHUB_WORKFLOW_REF" = aurora-silicon/debian-aurora/.github/workflows/packages.yml@refs/heads/main ] &&
+             [ "$GITHUB_WORKFLOW_REF" = aurora-silicon/ubuntu-aurora/.github/workflows/packages.yml@refs/heads/main ] &&
              { [ "$GITHUB_EVENT_NAME" = push ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; }; then
             allowed=true
           fi
@@ -90,9 +90,9 @@ jobs:
       - name: Check the self-hosted route before checkout
         if: runner.environment == 'self-hosted'
         run: |
-          test "$GITHUB_REPOSITORY" = aurora-silicon/debian-aurora
+          test "$GITHUB_REPOSITORY" = aurora-silicon/ubuntu-aurora
           test "$GITHUB_REF" = refs/heads/main
-          test "$GITHUB_WORKFLOW_REF" = aurora-silicon/debian-aurora/.github/workflows/packages.yml@refs/heads/main
+          test "$GITHUB_WORKFLOW_REF" = aurora-silicon/ubuntu-aurora/.github/workflows/packages.yml@refs/heads/main
           test "$GITHUB_EVENT_NAME" = push || test "$GITHUB_EVENT_NAME" = workflow_dispatch
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -131,7 +131,7 @@ jobs:
         with:
           path: cache/sources
           key: deb-sources-v1-${{ steps.source.outputs.key }}
-      - name: Build natively in a Debian testing container
+      - name: Build natively in an Ubuntu 26.04 container
         # Longest observed build step: 101 min (firefox, run 49793579255). A build
         # that hangs after sbuild starts (run 49731004593 sat 6 h) fails here, not
         # at the 360 min job limit, and still uploads its logs.
@@ -149,19 +149,25 @@ jobs:
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
           docker run --rm --privileged -v "$PWD:/src" -w /src -e PACKAGE -e CROSS -e BUILDER_UID="$(id -u)" \
-            debian:testing bash -euo pipefail -c '
+            ubuntu:26.04 bash -euo pipefail -c '
               apt-get update -qq
               extra_pkgs=()
               if [[ $PACKAGE == aurora-flatpak-gl ]]; then
                 extra_pkgs=(binutils bubblewrap dbus-daemon elfutils flatpak flatpak-builder libarchive-tools ostree zstd)
               fi
               DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates \
-                debian-archive-keyring dpkg-dev git mmdebstrap patch python3 sbuild uidmap xz-utils \
+                debian-archive-keyring dpkg-dev git mmdebstrap patch python3 sbuild ubuntu-keyring uidmap xz-utils \
                 "${extra_pkgs[@]}" >/dev/null
               # The unshare backend runs as an ordinary user with subordinate IDs.
-              useradd --create-home --uid "$BUILDER_UID" builder
-              usermod --add-subuids 100000-165535 --add-subgids 100000-165535 builder
-              runuser -u builder -- env AURORA_BUILD_JOBS="$(nproc)" scripts/build-package $CROSS "$PACKAGE"
+              # ubuntu:26.04 ships UID 1000 (ubuntu); reuse or create the matching user.
+              if id -nu "$BUILDER_UID" >/dev/null 2>&1; then
+                builder_user=$(id -nu "$BUILDER_UID")
+              else
+                builder_user=builder
+                useradd --create-home --uid "$BUILDER_UID" "$builder_user"
+              fi
+              usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$builder_user"
+              runuser -u "$builder_user" -- env AURORA_BUILD_JOBS="$(nproc)" scripts/build-package $CROSS "$PACKAGE"
             ' 2>&1 | tee build.log
           # Only this recipe's own results go into its artifact. Exclude sbuild's
           # timestamped *.build logs whose ISO-8601 colons actions/upload-artifact rejects.

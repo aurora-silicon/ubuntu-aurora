@@ -33,11 +33,11 @@ def command(script, *args, check=True):
 
 
 class Adoption(unittest.TestCase):
-    def test_only_v3_can_select_a_debian_snapshot(self):
-        entry = {'repository': 'aurora-silicon/debian-aurora', 'snapshot': TAG}
-        train = {'schema_version': 3, 'distributions': {'debian': entry}, 'pair': pair()}
+    def test_only_v3_can_select_an_ubuntu_snapshot(self):
+        entry = {'repository': 'aurora-silicon/ubuntu-aurora', 'snapshot': TAG}
+        train = {'schema_version': 3, 'distributions': {'ubuntu': entry}, 'pair': pair()}
         self.assertEqual(adoption(train), (TAG, pair()))
-        with self.assertRaisesRegex(ValueError, 'adopted Debian'):
+        with self.assertRaisesRegex(ValueError, 'adopted Ubuntu'):
             adoption(dict(train, schema_version=2))
         self.assertIsNone(adoption(dict(train, schema_version=2, distributions={})))
 
@@ -111,7 +111,7 @@ class Producer(unittest.TestCase):
         self.assertEqual(json.loads(self.check().stdout)['distribution'], 'aurora-edge')
         args = command('edge.py', 'install', self.repository).stdout.splitlines()
         self.assertIn(f'{KERNEL_NAME} /run/aurora-edge-packages/{KERNEL_NAME}_1_arm64.deb', args)
-        for profile in ('debian-minimal', 'debian-kde', 'debian-gnome'):
+        for profile in ('ubuntu-minimal', 'ubuntu-gnome'):
             output = self.work / f'{profile}-proof.json'
             command('edge.py', 'proof', self.root, profile, self.repository, output)
             proof = json.loads(output.read_text())
@@ -139,7 +139,7 @@ class Producer(unittest.TestCase):
                     if path.is_relative_to(self.repository):
                         result = self.check(check=False)
                     else:
-                        result = command('edge.py', 'proof', self.root, 'debian-minimal', self.repository,
+                        result = command('edge.py', 'proof', self.root, 'ubuntu-minimal', self.repository,
                                          self.work / 'tampered-proof.json', check=False)
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn(message, result.stderr)

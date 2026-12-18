@@ -1,13 +1,13 @@
-name: Debian Aurora images
+name: Ubuntu Aurora images
 on:
   workflow_dispatch:
     inputs:
       profile:
         type: choice
-        options: [debian-minimal, debian-kde, debian-gnome]
-        default: debian-minimal
+        options: [ubuntu-minimal, ubuntu-gnome]
+        default: ubuntu-minimal
       release-tag:
-        description: Immutable signed Debian Aurora package snapshot (testing-, stable- or edge-YYYYMMDD.N)
+        description: Immutable signed Ubuntu Aurora package snapshot (testing-, stable- or edge-YYYYMMDD.N)
         required: true
       channel:
         description: Update channel the installed system follows
@@ -21,9 +21,9 @@ defaults:
     shell: bash
 jobs:
   image:
-    if: inputs.channel != 'edge' || (github.repository == 'aurora-silicon/debian-aurora' && github.ref == 'refs/heads/main')
+    if: inputs.channel != 'edge' || (github.repository == 'aurora-silicon/ubuntu-aurora' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04-arm
-    # The Debian base and the desktop come from snapshot.debian.org.
+    # The Ubuntu base and the desktop come from ports.ubuntu.com.
     timeout-minutes: 240
     permissions:
       contents: read
@@ -44,11 +44,11 @@ jobs:
         run: |
           set -euo pipefail
           [[ $RELEASE_TAG =~ ^(testing|stable|edge)-[0-9]{8}\.[0-9]+$ ]]
-          asset=debian-aurora-repository.tar
+          asset=ubuntu-aurora-repository.tar
           edge_args=()
           if [[ $CHANNEL == edge ]]; then
             [[ $RELEASE_TAG =~ ^edge-[0-9]{8}\.[1-9][0-9]*$ ]]
-            asset=debian-aurora-edge-repository.tar
+            asset=ubuntu-aurora-edge-repository.tar
             edge_args=(--edge-tag "$RELEASE_TAG")
           fi
           archive="$RUNNER_TEMP/snapshot/$asset"
@@ -61,8 +61,7 @@ jobs:
           python3 scripts/check-repository.py --repository out/repository --image "$CHANNEL" \
             --keyring "$(bash scripts/archive-keyring "$RUNNER_TEMP")" "${edge_args[@]}"
       # The finalizer is the aurora-platform pin in sources.json
-      # (aurora-firstboot); it seals debian-* profiles only once that pin
-      # includes aurora-platform's Debian support.
+      # (aurora-firstboot), which seals ubuntu-* profiles.
       - name: Build and seal the distribution image
         env:
           PROFILE: ${{ inputs.profile }}
@@ -73,11 +72,11 @@ jobs:
           snapshot=()
           if [[ $CHANNEL == edge ]]; then snapshot=("$RELEASE_TAG"); fi
           docker run --rm --privileged --ipc=host -v /dev:/dev -v /run/udev:/run/udev:ro -v "$PWD:/src" -w /src \
-            debian:testing bash -euo pipefail -c '
+            ubuntu:26.04 bash -euo pipefail -c '
               apt-get update -qq
               DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends btrfs-progs \
-                ca-certificates curl debian-archive-keyring dosfstools e2fsprogs fdisk gnupg gpgv mmdebstrap mount \
-                python3 udev util-linux zstd >/dev/null
+                ca-certificates curl dosfstools e2fsprogs fdisk gnupg gpgv mmdebstrap mount \
+                python3 ubuntu-keyring udev util-linux zstd >/dev/null
               bash scripts/build-image "$1" out/repository "${@:2}"
             ' image "$PROFILE" "$CHANNEL" "${snapshot[@]}" 2>&1 | tee image-build.log
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
