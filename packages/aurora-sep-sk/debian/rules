@@ -13,7 +13,7 @@ override_dh_auto_test:
 	dh_auto_test -- PKG_CONFIG=$(PKG_CONFIG)
 
 override_dh_auto_install:
-	dh_auto_install --destdir=debian/aurora-sep-sk -- PKG_CONFIG=$(PKG_CONFIG) PREFIX=/usr \
+	dh_auto_install --no-parallel --destdir=debian/aurora-sep-sk -- PKG_CONFIG=$(PKG_CONFIG) PREFIX=/usr \
 		LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) UDEVRULESDIR=/usr/lib/udev/rules.d \
 		SYSUSERSDIR=/usr/lib/sysusers.d
 

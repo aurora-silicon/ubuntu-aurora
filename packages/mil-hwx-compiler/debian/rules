@@ -41,8 +41,12 @@ override_dh_makeshlibs:
 override_dh_shlibdeps:
 	dh_shlibdeps -l$(CURDIR)/debian/mil-hwx-compiler/usr/lib/mil-hwx-compiler
 
-# dwz does not know clang's DWARF 5 sections (.debug_str_offsets, .debug_addr).
+# dwz does not know clang's DWARF 5 sections (.debug_str_offsets, .debug_addr),
+# and GNU objcopy rejects patchelf-rewritten lld-linked private libs on Ubuntu 26.04.
 override_dh_dwz:
+
+override_dh_strip:
+	dh_strip -Xusr/lib/mil-hwx-compiler
 
 override_dh_auto_clean:
 	rm -rf build .gnustep .objc-build $(RUNTIME) $(HOME)

@@ -5,7 +5,7 @@ SHARE := debian/aurora-audio/usr/share
 	dh $@
 
 override_dh_auto_install:
-	dh_auto_install -- PREFIX=/usr
+	dh_auto_install --no-parallel -- PREFIX=/usr
 	# MCA speaker PCMs and the J616's wake on period interrupts: a clock slew
 	# no longer re-prepares the speaker sink.
 	install -Dm644 debian/99-aurora-speaker-irq.conf $(SHARE)/wireplumber/wireplumber.conf.d/99-aurora-speaker-irq.conf

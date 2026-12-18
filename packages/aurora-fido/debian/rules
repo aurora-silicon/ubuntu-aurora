@@ -14,7 +14,7 @@ override_dh_auto_test:
 	dh_auto_test -- $(FIDO_ARGS)
 
 override_dh_auto_install:
-	dh_auto_install --destdir=debian/aurora-fido -- $(FIDO_ARGS) PREFIX=/usr
+	dh_auto_install --no-parallel --destdir=debian/aurora-fido -- $(FIDO_ARGS) PREFIX=/usr
 
 # Opt in: `aurora-fido enable` turns the system unit on; the user unit is for
 # vault = user. Neither is enabled or started by installing.

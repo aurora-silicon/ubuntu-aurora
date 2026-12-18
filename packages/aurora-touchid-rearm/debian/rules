@@ -13,7 +13,7 @@ override_dh_auto_test:
 	dh_auto_test -- $(MAKE_ARGS)
 
 override_dh_auto_install:
-	dh_auto_install --destdir=debian/aurora-touchid-rearm -- $(MAKE_ARGS) \
+	dh_auto_install --no-parallel --destdir=debian/aurora-touchid-rearm -- $(MAKE_ARGS) \
 		LIBEXECDIR=/usr/libexec PAMDIR=/usr/lib/$(DEB_HOST_MULTIARCH)/security \
 		PAMCONFDIR=/etc/pam.d UNITDIR=/usr/lib/systemd/system SYSCONFDIR=/etc \
 		DOCDIR=/usr/share/doc/aurora-touchid-rearm
