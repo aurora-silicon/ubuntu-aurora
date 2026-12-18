@@ -7,6 +7,10 @@ RUNTIME := debian/runtime-src
 GNUSTEP := GNUSTEP_PREFIX=$(CURDIR)/.gnustep CXX=clang++
 # GNUstep's tools write user defaults below $HOME.
 export HOME := $(CURDIR)/debian/home
+# Ubuntu enables optimize=+lto and hardening=+branch (-mbranch-protection=standard)
+# by default; libobjc2's hand-written arm64 objc_msgSend trampoline lacks BTI
+# landing pads and raises SIGILL under BTI/LTO.
+export DEB_BUILD_MAINT_OPTIONS = optimize=-lto hardening=-branch
 
 %:
 	dh $@

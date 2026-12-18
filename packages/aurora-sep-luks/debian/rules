@@ -31,7 +31,7 @@ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 endif
 
 override_dh_auto_install:
-	dh_auto_install --destdir=debian/aurora-sep-luks -- $(INSTALL_ARGS) PKG_CONFIG=$(PKG_CONFIG) \
+	dh_auto_install --no-parallel --destdir=debian/aurora-sep-luks -- $(INSTALL_ARGS) PKG_CONFIG=$(PKG_CONFIG) \
 		install install-dracut
 	test -x debian/aurora-sep-luks/usr/lib/$(DEB_HOST_MULTIARCH)/security/pam_aurora_sep_fde.so
 	test -x debian/aurora-sep-luks/usr/libexec/aurora-sep-fde-passwd

@@ -67,7 +67,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | upower-aurora | upower | rebuild (Debian) | 1.91.5-1+aurora1 | built |
 | kwin-aurora | kwin | rebuild (Ubuntu) | 4:6.6.7-0ubuntu0.1+aurora1 | recipe (no `ubuntu-kde` profile yet) |
 | kinfocenter | kinfocenter | rebuild (Ubuntu) | 4:6.6.7-0ubuntu0.1+aurora1 | recipe (no `ubuntu-kde` profile yet) |
-| plasma-setup | plasma-setup | upstream | 6.7.4-1 | recipe (no `ubuntu-kde` profile yet) |
+| plasma-setup | | n/a | | n/a: Plasma 6.7+ only (Ubuntu 26.04 ships 6.6.7 and no `ubuntu-kde` profile) |
 
 ## Secure Enclave, Touch ID and device services
 

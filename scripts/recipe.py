@@ -290,7 +290,7 @@ def copy_tree(source, destination, skip=()):
 def debian_source(recipe, base, work, cache):
     """Download and unpack the pinned Debian source package with apt, which checks the archive signature."""
     apt = work / 'apt'
-    for directory in ('lists/partial', 'archives/partial', 'etc/preferences.d', 'etc/apt.conf.d'):
+    for directory in ('archives/partial', 'etc/preferences.d', 'etc/apt.conf.d'):
         (apt / directory).mkdir(parents=True, exist_ok=True)
     # Ubuntu's sources come from the snapshot of the primary archive (ports,
     # where arm64 binaries live, has no snapshot), in every pocket. A newer
@@ -307,10 +307,16 @@ def debian_source(recipe, base, work, cache):
         mirror = f'https://snapshot.ubuntu.com/ubuntu/{snapshot}' if snapshot else base.get('source_mirror', base['mirror'])
         keyring, components = base['keyring'], base['components']
         suites = [recipe['debian']['suite']] if 'suite' in recipe['debian'] else base.get('pockets', [base['suite']])
-    (apt / 'etc/sources.list').write_text(''.join(
+    sources_list = ''.join(
         f'deb-src [signed-by={keyring} check-valid-until=no] {mirror} {suite} '
-        + ' '.join(components) + '\n' for suite in suites))
-    options = ['-o', f'Dir::Etc={apt / "etc"}', '-o', f'Dir::State::Lists={apt / "lists"}',
+        + ' '.join(components) + '\n' for suite in suites)
+    (apt / 'etc/sources.list').write_text(sources_list)
+    # Reuse verified apt lists across recipes sharing the exact same sources.list
+    # (saves ~18 redundant 30 MB Ubuntu universe Sources downloads during plan).
+    lists_key = hashlib.sha256(sources_list.encode()).hexdigest()[:16]
+    lists_dir = cache / 'apt-lists' / lists_key
+    (lists_dir / 'partial').mkdir(parents=True, exist_ok=True)
+    options = ['-o', f'Dir::Etc={apt / "etc"}', '-o', f'Dir::State::Lists={lists_dir}',
                '-o', f'Dir::Cache={apt}', '-o', 'Dir::Etc::SourceParts=-', '-o', 'APT::Sandbox::User=root',
                '-o', 'Acquire::Check-Valid-Until=false', '-o', 'Debug::NoLocking=1']
     subprocess.run(['apt-get', *options, '-qq', 'update'], check=True)
