@@ -1,17 +1,8 @@
 From: Aurora Silicon <ryan@aurorasilicon.org>
 Subject: [PATCH] libnetwork: query permanent policies before creating docker-forwarding
 
-Query firewalld's permanent policies before adding the docker-forwarding
-policy: an existing policy can be inactive until its zones exist, and
-re-adding it makes firewalld log NAME_CONFLICT on every daemon start even
-though Docker treats that error as success.
-
-alarm-aurora's docker-query-forwarding-policy.patch (moby 29.9.2,
-daemon/libnetwork), rebased onto Debian's 28.5.2 (engine/libnetwork, where
-the policy map is still map[string]interface{}).
----
---- a/engine/libnetwork/iptables/firewalld.go
-+++ b/engine/libnetwork/iptables/firewalld.go
+--- a/engine/daemon/libnetwork/iptables/firewalld.go
++++ b/engine/daemon/libnetwork/iptables/firewalld.go
 @@ -284,6 +284,22 @@
  // zone (where packets will be dealt with by docker's usual/non-firewalld configuration).
  // The bool return value is true if a firewalld reload is required.
@@ -33,10 +24,10 @@ the policy map is still map[string]interface{}).
 +	}
 +
  	// https://firewalld.org/documentation/man-pages/firewalld.dbus.html#FirewallD1.config
- 	policy := map[string]interface{}{
+ 	policy := map[string]any{
  		"version":       "1.0",
 --- /dev/null
-+++ b/engine/libnetwork/iptables/firewalld_policy_test.go
++++ b/engine/daemon/libnetwork/iptables/firewalld_policy_test.go
 @@ -0,0 +1,79 @@
 +//go:build linux
 +
