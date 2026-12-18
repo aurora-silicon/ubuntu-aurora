@@ -196,10 +196,27 @@ def check_wallpaper(root, profile):
     return None
 
 
+def nm_config_files(root):
+    """NetworkManager drop-ins in precedence order; /etc shadows /usr/lib for the same name."""
+    dropins = {}
+    for directory in ('/usr/lib/NetworkManager/conf.d', '/etc/NetworkManager/conf.d'):
+        path = root.path(directory)
+        if path.is_dir():
+            for item in path.glob('*.conf'):
+                dropins[item.name] = item
+    return [dropins[name] for name in sorted(dropins) if dropins[name].is_file()]
+
+
 def check_network(root, profile):
     unit = root.path('/etc/systemd/system/multi-user.target.wants') / 'NetworkManager.service'
     if not (unit.is_symlink() or unit.exists()):
         return 'NetworkManager.service is not enabled'
+    unmanaged = config_value([path.read_text(errors='replace') for path in nm_config_files(root)],
+                             '[keyfile]', 'unmanaged-devices')
+    if unmanaged:
+        tokens = [item.strip() for item in re.split(r'[;,]', unmanaged) if item.strip()]
+        if '*' in tokens and 'except:type:ethernet' not in tokens:
+            return f'NetworkManager leaves wired devices unmanaged (unmanaged-devices={unmanaged})'
     if profile == 'gnome' and not root.path('/usr/bin/gnome-control-center').exists():
         return 'GNOME Settings (network and Wi-Fi) is missing'
     # plasma-nm: its System Settings module, and the panel applet (a plugin

@@ -178,7 +178,8 @@ case $desktop in
   gnome) recommends=--install-recommends
     packages+=(ubuntu-desktop-minimal iio-sensor-proxy firefox gnome-backgrounds fwupd
       plymouth plymouth-theme-aurora gamemode aurora-gamemode
-      os-prober- cloud-init- kdump-tools-);;
+      os-prober- cloud-init- kdump-tools-
+      ubuntu-insights- ubuntu-report- whoopsie-);;
 esac
 # Image builds only install pinned packages and never need localized package
 # descriptions; skipping Translation-* indices matches mmdebstrap and avoids
@@ -304,6 +305,10 @@ chroot "$mountroot" systemctl disable systemd-networkd.service systemd-networkd.
 chroot "$mountroot" systemctl disable ssh.service ssh.socket 2>/dev/null || true
 install -d -m 0755 "$mountroot/etc/NetworkManager/conf.d"
 printf '[main]\ndns=systemd-resolved\n' > "$mountroot/etc/NetworkManager/conf.d/20-aurora-dns.conf"
+# Ubuntu's network-manager ships /usr/lib/NetworkManager/conf.d/10-globally-managed-devices.conf
+# leaving wired devices unmanaged (expecting Netplan); override it so NetworkManager
+# manages Ethernet and USB-C adapters as well as Wi-Fi.
+: > "$mountroot/etc/NetworkManager/conf.d/10-globally-managed-devices.conf"
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$mountroot/etc/resolv.conf"
 case $desktop in
   # Plasma Login Manager: its greeter runs on KWin Wayland, so it is drawn at

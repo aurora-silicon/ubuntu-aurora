@@ -372,6 +372,18 @@ class CheckBasicsTests(unittest.TestCase):
         self.assert_fails('kde', lambda root: (root / 'usr/share/applications/kcm_networkmanagement.desktop').unlink(),
                           'plasma-nm')
 
+    def test_ubuntu_unmanaged_wired_devices_must_be_overridden(self):
+        vendor = '[keyfile]\nunmanaged-devices=*,except:type:wifi,except:type:gsm,except:type:cdma\n'
+        self.assert_fails('gnome', lambda root: write(
+            root / 'usr/lib/NetworkManager/conf.d/10-globally-managed-devices.conf', vendor),
+            'NetworkManager leaves wired devices unmanaged')
+        self.fresh()
+
+        def overridden(root):
+            write(root / 'usr/lib/NetworkManager/conf.d/10-globally-managed-devices.conf', vendor)
+            write(root / 'etc/NetworkManager/conf.d/10-globally-managed-devices.conf', '')
+        self.assert_passes('gnome', overridden)
+
     # Lid
 
     def test_lid_policy_and_masked_sleep_fail(self):
