@@ -21,6 +21,7 @@ import sys
 import tarfile
 import tempfile
 import textwrap
+import time
 import urllib.request
 import gzip
 import zipfile
@@ -159,21 +160,31 @@ def pinned(upstream, sources):
     return upstream['url'], upstream['sha256']
 
 
+def _git_retry(command, attempts=4):
+    for attempt in range(attempts):
+        result = subprocess.run(command)
+        if result.returncode == 0:
+            return
+        if attempt + 1 == attempts:
+            result.check_returncode()
+        time.sleep(5 * (2 ** attempt))
+
+
 def git_checkout(upstream, sources, destination):
     """A pinned commit with its submodules, for sources whose archive lacks them."""
     record = sources.get(upstream['git'])
     if not record or not re.fullmatch(r'[0-9a-f]{40}', record.get('commit', '')):
         raise RecipeError(f'unknown or unpinned source {upstream["git"]}')
     subprocess.run(['git', 'init', '-q', str(destination)], check=True)
-    subprocess.run(['git', '-C', str(destination), 'fetch', '-q', '--depth', '1', record['repository'],
-                    record['commit']], check=True)
+    _git_retry(['git', '-C', str(destination), 'fetch', '-q', '--depth', '1', record['repository'],
+                record['commit']])
     subprocess.run(['git', '-C', str(destination), 'checkout', '-q', 'FETCH_HEAD'], check=True)
     head = subprocess.check_output(['git', '-C', str(destination), 'rev-parse', 'HEAD'], text=True).strip()
     if head != record['commit']:
         raise RecipeError(f'{upstream["git"]}: fetched {head}, expected {record["commit"]}')
     if upstream.get('submodules'):
-        subprocess.run(['git', '-C', str(destination), 'submodule', 'update', '-q', '--init', '--recursive',
-                        '--depth', '1'], check=True)
+        _git_retry(['git', '-C', str(destination), 'submodule', 'update', '-q', '--init', '--recursive',
+                    '--depth', '1'])
     for path in destination.rglob('.git'):
         if path.is_dir():
             shutil.rmtree(path)
