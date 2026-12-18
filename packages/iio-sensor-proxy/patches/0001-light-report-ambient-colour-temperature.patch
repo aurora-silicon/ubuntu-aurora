@@ -152,19 +152,6 @@ index 59241c2..0e7bb9d 100644
  	g_clear_pointer (&sensor_device->priv, g_free);
  	g_free (sensor_device);
  }
-diff --git a/src/drv-ssc-light.c b/src/drv-ssc-light.c
-index 27c819f..b1439c4 100644
---- a/src/drv-ssc-light.c
-+++ b/src/drv-ssc-light.c
-@@ -48,7 +48,7 @@ static void
- measurement_cb (SSCSensorLight *sensor, gfloat intensity, gpointer user_data)
- {
- 	SensorDevice *sensor_device = user_data;
--	LightReadings readings;
-+	LightReadings readings = { 0 };
- 
- 	readings.level = intensity;
- 	readings.uses_lux = TRUE;
 diff --git a/src/iio-sensor-proxy.c b/src/iio-sensor-proxy.c
 index 9c7e8cd..b9d128f 100644
 --- a/src/iio-sensor-proxy.c

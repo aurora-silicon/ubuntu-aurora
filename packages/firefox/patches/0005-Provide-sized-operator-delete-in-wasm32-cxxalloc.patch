@@ -1,0 +1,21 @@
+From: Aurora Silicon <noreply@aurorasilicon.org>
+Subject: Provide sized operator delete in wasm32 cxxalloc
+
+Ubuntu 26.04's libc++-21-dev-wasm32 builds stdlib_new_delete.cpp.o with
+unresolved __cxa_allocate_exception/__cxa_begin_catch/__cxa_throw references.
+RLBox wasm32 objects compiled with -std=gnu++20 emit calls to sized
+operator delete(void*, size_t) (_ZdlPvm), which pulled in
+libc++.a(stdlib_new_delete.cpp.o) because cxxalloc.h only defined the sized
+delete overloads under XP_WIN. Provide them for __wasm__ as well.
+
+--- a/memory/mozalloc/cxxalloc.h
++++ b/memory/mozalloc/cxxalloc.h
+@@ -78,7 +78,7 @@
+   return free_impl(ptr);
+ }
+ 
+-#if defined(XP_WIN)
++#if defined(XP_WIN) || defined(__wasm__)
+ // We provide the global sized delete overloads unconditionally because the
+ // MSVC runtime headers do, despite compiling with /Zc:sizedDealloc-
+ MOZALLOC_EXPORT_NEW void operator delete(void* ptr,

@@ -33,15 +33,12 @@ Signed-off-by: Hans de Goede <johannes.goede@oss.qualcomm.com>
  src/libply-splash-core/ply-device-manager.c | 54 +--------------------
  1 file changed, 2 insertions(+), 52 deletions(-)
 
-diff --git a/src/libply-splash-core/ply-device-manager.c b/src/libply-splash-core/ply-device-manager.c
-index aacab4d3..b5f793d1 100644
 --- a/src/libply-splash-core/ply-device-manager.c
 +++ b/src/libply-splash-core/ply-device-manager.c
-@@ -281,63 +281,13 @@ remove_input_device_from_renderers (ply_device_manager_t *manager,
- }
+@@ -214,62 +214,12 @@
  
  #ifdef HAVE_UDEV
--static bool
+ static bool
 -drm_device_in_use (ply_device_manager_t *manager,
 -                   const char           *device_path)
 -{
@@ -52,7 +49,7 @@ index aacab4d3..b5f793d1 100644
 -        return renderer != NULL;
 -}
 -
- static bool
+-static bool
  fb_device_has_drm_device (ply_device_manager_t *manager,
                            struct udev_device   *fb_device)
  {
@@ -60,8 +57,7 @@ index aacab4d3..b5f793d1 100644
 -        struct udev_list_entry *card_entry;
 -        const char *id_path;
 -        bool has_drm_device = false;
-+        const char *name = udev_device_get_sysattr_value (fb_device, "name");
- 
+-
 -        /* We want to see if the framebuffer is associated with a DRM-capable
 -         * graphics card, if it is, we'll use the DRM device */
 -        card_matches = udev_enumerate_new (manager->udev_context);
@@ -96,13 +92,11 @@ index aacab4d3..b5f793d1 100644
 -        } else {
 -                ply_trace ("no card entry!");
 -        }
--
++        const char *name = udev_device_get_sysattr_value (fb_device, "name");
+ 
 -        udev_enumerate_unref (card_matches);
 -        return has_drm_device;
 +        return ply_string_has_suffix (name, "drmfb");
  }
  
- static bool
--- 
-2.54.0
-
+ static void

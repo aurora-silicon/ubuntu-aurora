@@ -1,3 +1,16 @@
+--- a/debian/control.in
++++ b/debian/control.in
+@@ -46,8 +46,8 @@
+                rustc-web (>= @RUST_VERSION@),
+                cargo-web (>= @RUST_VERSION@),
+ %else
+-               rustc (>= @RUST_VERSION@),
+-               cargo (>= @RUST_VERSION@),
++               rustc-1.97,
++               cargo-1.97,
+ %endif
+                llvm-dev,
+                libclang-dev,
 --- a/debian/control
 +++ b/debian/control
 @@ -16,7 +16,6 @@
@@ -8,6 +21,22 @@
                 libvpx-dev (>= 1.10.0),
                 libdbus-1-dev,
                 libffi-dev,
+@@ -24,13 +23,13 @@
+                libpulse-dev,
+                libasound2-dev,
+                nasm (>= 2.14) [amd64 i386],
+-               rustc (>= 1.95),
+-               cargo (>= 1.95),
++               rustc-1.97,
++               cargo-1.97,
+                llvm-dev,
+                libclang-dev,
+                clang,
+                libc++-dev-wasm32,
+                libclang-rt-dev-wasm32,
+                lld,
+                cbindgen (>= 0.29.4),
+                nodejs (>= 12.22.1),
 @@ -59,8 +58,7 @@
           fontconfig,
           procps,
@@ -20,7 +49,18 @@
            fonts-lmodern,
 --- a/debian/rules
 +++ b/debian/rules
-@@ -27,7 +27,10 @@
+@@ -4,7 +4,9 @@
+ include debian/make.mk
+ # Use dpkg-buildflags to get build flags, but exclude -g, that is dealt with
+ # via configure options.
+-dpkg_buildflags = $(and $(1),$(shell DEB_CFLAGS_MAINT_STRIP="-g" DEB_CXXFLAGS_MAINT_STRIP="-g" dpkg-buildflags --get $(1)))
++# Aurora: disable Ubuntu's default optimize=+lto; full LTO of libxul.so
++# exhausts 24 GiB of memory on arm64.
++dpkg_buildflags = $(and $(1),$(shell DEB_BUILD_MAINT_OPTIONS="optimize=-lto" DEB_CFLAGS_MAINT_STRIP="-g" DEB_CXXFLAGS_MAINT_STRIP="-g" dpkg-buildflags --get $(1)))
+ $(call lazy,CFLAGS,$$(call dpkg_buildflags,CFLAGS))
+ $(call lazy,CXXFLAGS,$$(call dpkg_buildflags,CXXFLAGS))
+ $(call lazy,CPPFLAGS,$$(call dpkg_buildflags,CPPFLAGS))
+@@ -27,7 +29,10 @@
  ifeq (,$(filter bullseye,$(DIST)))
  SYSTEM_LIBS += nspr vpx
  endif
@@ -28,7 +68,7 @@
 +# Aurora: Firefox 162 requires NSS 3.134 while the pinned testing snapshot
 +# carries 3.132; use Firefox's bundled NSS (as Debian does on stable/oldstable)
 +# so the package builds and installs against the pinned testing snapshot.
-+ifeq (,$(filter bullseye bookworm trixie unknown,$(DIST)))
++ifeq (,$(filter bullseye bookworm trixie resolute unknown,$(DIST)))
  SYSTEM_LIBS += nss
  endif
  
@@ -44,4 +84,18 @@
 +endif
  
  CONFIGURE_FLAGS += --enable-update-channel=$(CHANNEL)
+ 
+@@ -171,7 +180,11 @@
+ 
+ RUSTFLAGS = --remap-path-prefix=$(CURDIR)=.
+ 
+-EXPORTS := CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS MOZILLA_OFFICIAL RUSTFLAGS
++export PATH := /usr/lib/rust-1.97/bin:$(PATH)
++RUSTC := /usr/bin/rustc-1.97
++CARGO := /usr/bin/cargo-1.97
++
++EXPORTS := CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS MOZILLA_OFFICIAL RUSTFLAGS RUSTC CARGO
+ $(call lazy,CONFIGURE_ENV,$$(foreach export,$(EXPORTS),$$(export)="$$($$(export))"))
+ 
+ IN_FILES := $(wildcard debian/*.in)
  

@@ -1,6 +1,6 @@
 {
   "source": "plymouth-theme-aurora",
-  "version": "1",
+  "version": "2",
   "kind": "native",
   "changes": "Aurora's boot splash: aura's logo kept where the bootloader drew it, the spinner and the distribution's branding below, prepared on each boot from the live device tree (alarm-aurora's theme), with fedora-aurora's dracut module for the initramfs.",
   "alarm": ["plymouth-theme-aurora"],

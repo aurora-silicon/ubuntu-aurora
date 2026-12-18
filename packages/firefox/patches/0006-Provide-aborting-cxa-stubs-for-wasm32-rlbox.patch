@@ -1,0 +1,36 @@
+From: Aurora Silicon <noreply@aurorasilicon.org>
+Subject: Provide aborting __cxa_* stubs in wasm2c_sandbox_wrapper.c
+
+Ubuntu 26.04's libc++-21-dev-wasm32 compiles libc++.a with calls to
+__cxa_allocate_exception, __cxa_begin_catch, __cxa_rethrow and __cxa_throw
+while libc++abi.a is built without exceptions (-fno-exceptions). Provide
+aborting stubs in wasm2c_sandbox_wrapper.c so RLBox wasm32 libraries link
+cleanly and trap on unreachable throw paths.
+
+--- a/third_party/rlbox_wasm2c_sandbox/c_src/wasm2c_sandbox_wrapper.c
++++ b/third_party/rlbox_wasm2c_sandbox/c_src/wasm2c_sandbox_wrapper.c
+@@ -5,3 +5,23 @@ int main(int argc, char *argv[]) {
+     (void) argv;
+     abort();
+ }
++
++/* Ubuntu 26.04 ships wasm32 libc++.a with exception calls but libc++abi.a
++ * without them (-fno-exceptions). Trap via abort() on unreachable throw paths.
++ */
++void* __cxa_allocate_exception(size_t thrown_size) {
++  (void)thrown_size;
++  abort();
++}
++void* __cxa_begin_catch(void* exceptionObject) {
++  (void)exceptionObject;
++  abort();
++}
++void __cxa_rethrow(void) {
++  abort();
++}
++void __cxa_throw(void* thrown_exception, void* tinfo, void (*dest)(void*)) {
++  (void)thrown_exception;
++  (void)tinfo;
++  (void)dest;
++  abort();
++}

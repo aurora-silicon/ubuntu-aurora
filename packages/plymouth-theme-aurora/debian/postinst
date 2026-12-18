@@ -3,18 +3,36 @@ set -e
 
 conf=/etc/plymouth/plymouthd.conf
 mark='# Set by plymouth-theme-aurora, which draws in device pixels'
+theme_file=/usr/share/plymouth/themes/aurora/aurora.plymouth
 
-if [ "$1" = configure ] && command -v plymouth-set-default-theme >/dev/null; then
-    # Make Aurora the splash unless the owner already chose a theme.
-    if ! grep -qs '^[[:space:]]*Theme[[:space:]]*=' "$conf"; then
-        plymouth-set-default-theme aurora
+if [ "$1" = configure ]; then
+    active=
+    if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+        # Make Aurora the splash unless the owner already chose a theme.
+        if ! grep -qs '^[[:space:]]*Theme[[:space:]]*=' "$conf"; then
+            plymouth-set-default-theme aurora
+        fi
+        active=$(plymouth-set-default-theme 2>/dev/null || true)
+    elif command -v update-alternatives >/dev/null 2>&1; then
+        # Ubuntu manages the default Plymouth theme with update-alternatives
+        # (spinner/bgrt uses priority 110).
+        update-alternatives --install \
+            /usr/share/plymouth/themes/default.plymouth default.plymouth \
+            "$theme_file" 200
+        alt=$(update-alternatives --query default.plymouth 2>/dev/null | sed -n 's/^Value: //p')
+        active=$(basename "${alt:-none}" .plymouth)
     fi
     # The theme draws in device pixels, so the logo matches aura's to the
     # pixel; Plymouth's own 2x scale on Retina panels would double it. An
     # owner's own DeviceScale wins.
-    if [ "$(plymouth-set-default-theme 2>/dev/null)" = aurora ] &&
+    if [ "$active" = aurora ] &&
        ! grep -qs '^[[:space:]]*DeviceScale[[:space:]]*=' "$conf"; then
-        sed -i "/^[[:space:]]*\[Daemon\][[:space:]]*\$/a $mark\nDeviceScale=1" "$conf"
+        if grep -qs '^[[:space:]]*\[Daemon\][[:space:]]*$' "$conf"; then
+            sed -i "/^[[:space:]]*\[Daemon\][[:space:]]*\$/a $mark\nDeviceScale=1" "$conf"
+        else
+            mkdir -p "$(dirname "$conf")"
+            printf '\n[Daemon]\n%s\nDeviceScale=1\n' "$mark" >> "$conf"
+        fi
     fi
 fi
 

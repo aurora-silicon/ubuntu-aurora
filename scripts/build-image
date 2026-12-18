@@ -178,7 +178,7 @@ case $desktop in
   gnome) recommends=--install-recommends
     packages+=(mutter gnome-settings-daemon iio-sensor-proxy gnome-core gnome-shell gnome-extensions-app gdm3 gnome-control-center fwupd
       nautilus gnome-terminal gnome-keyring gvfs firefox xdg-desktop-portal-gnome gnome-initial-setup
-      gnome-backgrounds plymouth plymouth-theme-aurora gamemode aurora-gamemode);;
+      gnome-backgrounds plymouth plymouth-theme-aurora gamemode aurora-gamemode os-prober-);;
 esac
 # Image builds only install pinned packages and never need localized package
 # descriptions; skipping Translation-* indices matches mmdebstrap and avoids
@@ -342,7 +342,12 @@ fi
 if [[ $desktop != minimal ]]; then
   # The Aurora theme draws aura's logo where aura left it, with the spinner
   # below; dracut adds Plymouth to the initrd where it is installed.
-  chroot "$mountroot" plymouth-set-default-theme aurora
+  if chroot "$mountroot" command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    chroot "$mountroot" plymouth-set-default-theme aurora
+  else
+    chroot "$mountroot" update-alternatives --set default.plymouth \
+      /usr/share/plymouth/themes/aurora/aurora.plymouth
+  fi
 fi
 
 root_uuid=$(blkid -s UUID -o value "${loop}p3")
