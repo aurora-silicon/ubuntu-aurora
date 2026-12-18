@@ -151,7 +151,7 @@ if [[ $channel == edge ]]; then
   # InRelease names this immutable snapshot even after the live feed moves.
   echo 'Check-Valid-Until: no' >> "$mountroot/etc/apt/sources.list.d/aurora-build.sources"
 fi
-cp "$root/packages/aurora-archive-keyring/aurora.pref" "$mountroot/etc/apt/preferences.d/aurora.pref"
+install -m 0644 "$root/packages/aurora-archive-keyring/aurora.pref" "$mountroot/etc/apt/preferences.d/aurora.pref"
 # Debian's default GRUB settings, which the image extends below; only the
 # full grub-efi-arm64 package would install them, and it reinstalls GRUB on
 # every update, which would undo the hardened core image.
@@ -176,9 +176,9 @@ case $desktop in
       plasma-login-manager konsole dolphin plasma-nm firefox xdg-desktop-portal-kde plasma-setup plymouth
       plymouth-theme-aurora gamemode aurora-gamemode sddm-);;
   gnome) recommends=--install-recommends
-    packages+=(mutter gnome-settings-daemon iio-sensor-proxy gnome-core gnome-shell gnome-extensions-app gdm3 gnome-control-center fwupd
-      nautilus gnome-terminal gnome-keyring gvfs firefox xdg-desktop-portal-gnome gnome-initial-setup
-      gnome-backgrounds plymouth plymouth-theme-aurora gamemode aurora-gamemode os-prober-);;
+    packages+=(ubuntu-desktop-minimal iio-sensor-proxy firefox gnome-backgrounds fwupd
+      plymouth plymouth-theme-aurora gamemode aurora-gamemode
+      os-prober- cloud-init- kdump-tools-);;
 esac
 # Image builds only install pinned packages and never need localized package
 # descriptions; skipping Translation-* indices matches mmdebstrap and avoids

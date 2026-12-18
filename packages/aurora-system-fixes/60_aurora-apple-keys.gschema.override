@@ -5,3 +5,10 @@
 # in Settings or with gsettings wins over this default.
 [org.gnome.shell.keybindings]
 toggle-overview=['XF86LaunchA']
+
+# Ubuntu's 10_ubuntu-settings.gschema.override sets power-button-action to
+# 'interactive', which pops up a power-off dialog when resting a finger on
+# Touch ID. Restore GNOME's default ('suspend'), matching aurora-sep's logind
+# drop-in.
+[org.gnome.settings-daemon.plugins.power]
+power-button-action='suspend'
