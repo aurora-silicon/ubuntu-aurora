@@ -1,0 +1,12 @@
+Ubuntu 26.04's debhelper (13.31) has no compat level 14.
+--- a/debian/control
++++ b/debian/control
+@@ -4,7 +4,7 @@
+ Uploaders:
+  Dennis Braun <snd@debian.org>,
+ Build-Depends:
+- debhelper-compat (= 14),
++ debhelper-compat (= 13),
+  ladspa-sdk,
+  libcairo2-dev,
+  libexpat1-dev,

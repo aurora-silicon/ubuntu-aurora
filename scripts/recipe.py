@@ -61,9 +61,11 @@ def load(name, root=ROOT):
         raise RecipeError(f'{name}: an upstream recipe names its pinned source')
     if recipe['kind'] == 'rebuild':
         debian = recipe.get('debian') or {}
-        if not {'source', 'version'} <= set(debian) <= {'source', 'version', 'suite', 'snapshot'} \
+        if not {'source', 'version'} <= set(debian) <= {'source', 'version', 'suite', 'archive', 'snapshot'} \
                 or not VERSION.fullmatch(debian['version']):
             raise RecipeError(f'{name}: a rebuild names the Debian source and version it starts from')
+        if debian.get('archive', 'ubuntu') not in ('ubuntu', 'debian'):
+            raise RecipeError(f'{name}: a rebuild starts from Ubuntu\'s archive (the default) or "archive": "debian"')
         if debian.get('suite', 'unstable') != 'unstable':
             raise RecipeError(f'{name}: a rebuild starts from testing (the default) or "suite": "unstable"')
         if 'snapshot' in debian and not re.fullmatch(r'[0-9]{8}T[0-9]{6}Z', str(debian['snapshot'])):
@@ -279,12 +281,24 @@ def debian_source(recipe, base, work, cache):
     apt = work / 'apt'
     for directory in ('lists/partial', 'archives/partial', 'etc/preferences.d', 'etc/apt.conf.d'):
         (apt / directory).mkdir(parents=True, exist_ok=True)
+    # Ubuntu's sources come from the snapshot of the primary archive (ports,
+    # where arm64 binaries live, has no snapshot), in every pocket. A newer
+    # release of the same upstream series that Debian testing carries, with
+    # Aurora's patches as they are, comes from Debian's snapshot ("archive":
+    # "debian").
     snapshot = recipe['debian'].get('snapshot')
-    mirror = f'https://snapshot.debian.org/archive/debian/{snapshot}' if snapshot else base['mirror']
-    (apt / 'etc/sources.list').write_text(
-        f'deb-src [signed-by={base["keyring"]} check-valid-until=no] {mirror} '
-        f'{recipe["debian"].get("suite", base["suite"])} '
-        + ' '.join(base['components']) + '\n')
+    if recipe['debian'].get('archive') == 'debian':
+        origin = base['debian']
+        mirror = f'https://snapshot.debian.org/archive/debian/{snapshot}' if snapshot else origin['mirror']
+        keyring, components = origin['keyring'], origin['components']
+        suites = [recipe['debian'].get('suite', origin['suite'])]
+    else:
+        mirror = f'https://snapshot.ubuntu.com/ubuntu/{snapshot}' if snapshot else base.get('source_mirror', base['mirror'])
+        keyring, components = base['keyring'], base['components']
+        suites = [recipe['debian']['suite']] if 'suite' in recipe['debian'] else base.get('pockets', [base['suite']])
+    (apt / 'etc/sources.list').write_text(''.join(
+        f'deb-src [signed-by={keyring} check-valid-until=no] {mirror} {suite} '
+        + ' '.join(components) + '\n' for suite in suites))
     options = ['-o', f'Dir::Etc={apt / "etc"}', '-o', f'Dir::State::Lists={apt / "lists"}',
                '-o', f'Dir::Cache={apt}', '-o', 'Dir::Etc::SourceParts=-', '-o', 'APT::Sandbox::User=root',
                '-o', 'Acquire::Check-Valid-Until=false', '-o', 'Debug::NoLocking=1']

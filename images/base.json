@@ -1,9 +1,18 @@
 {
-  "suite": "testing",
-  "codename": "forky",
+  "suite": "resolute",
+  "codename": "resolute",
+  "pockets": ["resolute", "resolute-updates", "resolute-security"],
   "snapshot": "20261120T000000Z",
-  "mirror": "https://snapshot.debian.org/archive/debian/20261120T000000Z",
-  "live_mirror": "https://deb.debian.org/debian",
-  "components": ["main", "non-free-firmware"],
-  "keyring": "/usr/share/keyrings/debian-archive-keyring.gpg"
+  "source_mirror": "https://snapshot.ubuntu.com/ubuntu/20261120T000000Z",
+  "mirror": "http://ports.ubuntu.com/ubuntu-ports",
+  "live_mirror": "http://ports.ubuntu.com/ubuntu-ports",
+  "amd64_mirror": "http://archive.ubuntu.com/ubuntu",
+  "components": ["main", "restricted", "universe"],
+  "keyring": "/usr/share/keyrings/ubuntu-archive-keyring.gpg",
+  "debian": {
+    "suite": "testing",
+    "mirror": "https://snapshot.debian.org/archive/debian/20261120T000000Z",
+    "components": ["main"],
+    "keyring": "/usr/share/keyrings/debian-archive-keyring.gpg"
+  }
 }

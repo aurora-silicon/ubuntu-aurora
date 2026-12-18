@@ -1,0 +1,8 @@
+{
+  "source": "libdrm",
+  "version": "2.4.134-3+aurora1",
+  "kind": "rebuild",
+  "debian": {"source": "libdrm", "version": "2.4.134-3", "archive": "debian"},
+  "changes": "Debian testing's libdrm, unchanged, built for Ubuntu 26.04: Aurora's Mesa builds the amdgpu drivers for eGPUs, which need libdrm 2.4.133 or later, and Ubuntu 26.04 ships 2.4.131.",
+  "notes": "Ubuntu only. No Aurora patches; drop this recipe once Ubuntu's libdrm reaches 2.4.133."
+}

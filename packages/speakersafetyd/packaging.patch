@@ -1,0 +1,96 @@
+Ubuntu 26.04 lacks the librust-*-dev versions Debian builds against: build with the crates Cargo.lock pins (cargo --locked, network) and Ubuntu's Rust toolchain, on upstream's Cargo.toml (Debian's relax-deps.patch is reversed for the build).
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control
++++ b/debian/control
+@@ -1,21 +1,11 @@
+ Source: rust-speakersafetyd
+ Section: sound
+ Build-Depends: debhelper-compat (= 13),
+- dh-sequence-cargo,
+  systemd-dev
+ Build-Depends-Arch: cargo:native,
+  rustc:native,
+- libstd-rust-dev,
+- librust-alsa-0.12+default-dev,
+- librust-clap-4+default-dev (>= 4.6.1),
+- librust-clap-4+derive-dev (>= 4.6.1),
+- librust-clap-verbosity-flag-3+default-dev (>= 3.0.4),
+- librust-configparser-3+default-dev,
+- librust-configparser-3+indexmap-dev,
+- librust-libc-0.2+default-dev (>= 0.2.185),
+- librust-log-0.4+default-dev (>= 0.4.29),
+- librust-signal-hook-0.4+default-dev (>= 0.4.4),
+- librust-simple-logger-5-dev (>= 5.2.0)
++ libasound2-dev,
++ pkgconf:native
+ Maintainer: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
+ Uploaders:
+  Andreas Henriksson <andreas@fatal.se>,
+@@ -31,12 +21,7 @@
+ Architecture: any
+ Depends:
+  ${misc:Depends},
+- ${shlibs:Depends},
+- ${cargo:Depends}
+-Recommends:
+- ${cargo:Recommends}
+-Suggests:
+- ${cargo:Suggests}
++ ${shlibs:Depends}
+ Provides:
+  ${cargo:Provides}
+ Built-Using: ${cargo:Built-Using}
+diff -ruN a/debian/rules b/debian/rules
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,19 +1,45 @@
+ #!/usr/bin/make -f
+-
++# Ubuntu 26.04 has none of the librust-*-dev versions Debian's debcargo
++# packaging builds against: build the crate with the crates Cargo.lock pins
++# (cargo --locked, as alarm-aurora does) and Ubuntu's Rust toolchain.
++include /usr/share/dpkg/architecture.mk
+ include /usr/share/rustc/architecture.mk
+ 
++JOBS := $(patsubst parallel=%,%,$(filter parallel=%,$(DEB_BUILD_OPTIONS)))
++export CARGO_HOME := $(CURDIR)/debian/.cargo
++CARGO_FLAGS := --locked --target $(DEB_HOST_RUST_TYPE) -j$(or $(JOBS),1)
++PKG := debian/speakersafetyd
++
+ %:
+-	dh $@ --buildsystem cargo
++	dh $@
++
++override_dh_auto_configure:
++
++# Debian's relax-deps.patch widens Cargo.toml past what Cargo.lock pins;
++# the locked build runs on upstream's Cargo.toml and then puts it back.
++override_dh_auto_build:
++	patch -R -p1 < debian/patches/relax-deps.patch
++	cargo build --release $(CARGO_FLAGS); status=$$?; \
++	patch -p1 < debian/patches/relax-deps.patch; exit $$status
+ 
+ override_dh_auto_test:
+-	dh_auto_test -- test --all
++ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
++	patch -R -p1 < debian/patches/relax-deps.patch
++	cargo test --all $(CARGO_FLAGS); status=$$?; \
++	patch -p1 < debian/patches/relax-deps.patch; exit $$status
++endif
+ 
+-execute_after_dh_install:
++override_dh_auto_install:
++	install -Dm755 target/$(DEB_HOST_RUST_TYPE)/release/speakersafetyd $(PKG)/usr/bin/speakersafetyd
+ 	# installs systemd service, udev rules, conf files and blackbox dir.
+ 	$(MAKE) install-data \
+-		DESTDIR="debian/speakersafetyd" \
++		DESTDIR="$(PKG)" \
+ 		UNITDIR="$(shell pkg-config --variable=systemdsystemunitdir systemd)" \
+ 		UDEVDIR="$(shell pkg-config --variable=udevdir udev)/rules.d"
+ 
+ override_dh_installsystemd:
+ 	dh_installsystemd --no-enable
++
++override_dh_clean:
++	dh_clean
++	rm -rf debian/.cargo target

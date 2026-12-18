@@ -552,7 +552,7 @@ def check_logos(root):
 
 APT_SOURCE = '/etc/apt/sources.list.d/aurora.sources'
 APT_KEYRING = '/usr/share/keyrings/aurora-archive-keyring.gpg'
-APT_CHANNEL = re.compile(r'https://aurorasilicon\.org/debian-aurora/([a-z]+)')
+APT_CHANNEL = re.compile(r'https://aurorasilicon\.org/ubuntu-aurora/([a-z]+)')
 APT_ORIGIN = 'Aurora Silicon'
 APT_PREF_NAME = re.compile(r'^[A-Za-z0-9_.-]+$')
 VALID_UNTIL_OFF = re.compile(r'Check-Valid-Until\s*"?(false|no|0|off)\b', re.IGNORECASE)

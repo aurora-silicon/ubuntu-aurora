@@ -1,15 +1,16 @@
 #!/bin/bash
-# Build and seal an image of "Aurora, based on Debian testing" for the native installer.
+# Build and seal an image of Aurora based on Ubuntu 26.04 for the native installer.
 #
 #   scripts/build-image PROFILE REPOSITORY [CHANNEL [EDGE_SNAPSHOT]]
 #
-# PROFILE is debian-kde, debian-gnome or debian-minimal. REPOSITORY is the
+# PROFILE is ubuntu-gnome or ubuntu-minimal. REPOSITORY is the
 # signed Aurora package repository the image installs from: an https URL, or
 # a local directory (scripts/sign-repository.py output), served on loopback
 # while the image is built. CHANNEL (testing, stable or edge) is the feed the
 # installed system follows afterwards. Edge requires a local signed Edge
-# snapshot and its tag. Stable requires its own suite. The Debian base comes
-# from the snapshot pinned in images/base.json.
+# snapshot and its tag. Stable requires its own suite. The base comes from the Ubuntu archive
+# named in images/base.json (resolute and its updates and security pockets;
+# ports.ubuntu.com has no snapshots).
 #
 # Follows alarm-aurora's scripts/build-image step for step; see
 # docs/images.md for where Debian differs. Requires a disposable privileged
@@ -19,11 +20,11 @@ trap 'status=$?; echo "Aurora image failed ($status) at line $LINENO: $BASH_COMM
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 # An image serves every Mac, whichever one builds it.
 export AURORA_DEVICE_TREE_COMPATIBLE=/nonexistent
-profile=${1:?debian-kde, debian-gnome or debian-minimal required}
+profile=${1:?ubuntu-gnome or ubuntu-minimal required}
 repository=${2:?signed Aurora package repository required}
 channel=${3:-testing}
 edge_tag=${4:-}
-[[ $profile =~ ^debian-(kde|gnome|minimal)$ && $channel =~ ^(testing|stable|edge)$ ]]
+[[ $profile =~ ^ubuntu-(gnome|minimal)$ && $channel =~ ^(testing|stable|edge)$ ]]
 edge_args=()
 edge_repository=''
 if [[ $channel == edge ]]; then
@@ -37,10 +38,10 @@ fi
 distribution=aurora
 [[ $channel == testing ]] || distribution=aurora-$channel
 [[ $(id -u) == 0 && $(uname -m) == aarch64 ]]
-desktop=${profile#debian-}
+desktop=${profile#ubuntu-}
 # The key that signs the repository: the production key, or the local
 # development key (scripts/dev-signing-key) for an image that is never published.
-key=${AURORA_ARCHIVE_KEY:-$root/packages/aurora-archive-keyring/keys/aurora-debian-archive.asc}
+key=${AURORA_ARCHIVE_KEY:-$root/packages/aurora-archive-keyring/keys/aurora-ubuntu-archive.asc}
 [[ -s $key ]]
 read -r suite mirror live_mirror keyring < <(python3 -c '
 import json, sys
@@ -48,13 +49,14 @@ base = json.load(open(sys.argv[1]))
 print(base["suite"], base["mirror"], base["live_mirror"], base["keyring"])' "$root/images/base.json")
 components=$(python3 -c 'import json, sys; print(" ".join(json.load(open(sys.argv[1]))["components"]))' \
   "$root/images/base.json")
+pockets=$(python3 -c 'import json, sys; print(" ".join(json.load(open(sys.argv[1]))["pockets"]))' "$root/images/base.json")
 
 output=$root/out/$profile
 [[ ! -e $output ]]
 mkdir -p "$output"
 image=$output/aurora.raw
 size=6G
-[[ $profile == debian-minimal ]] || size=16G
+[[ $profile == ubuntu-minimal ]] || size=16G
 truncate -s "$size" "$image"
 printf 'label: gpt\nsector-size: 4096\n\nstart=2048,size=131072,type=U\nsize=262144,type=BC13C2FF-59E6-4262-A352-B275FD6F7172\ntype=B921B045-1DF0-41C3-AF44-4C6F280D3FAE\n' | sfdisk --sector-size 4096 "$image"
 loop='' server='' mountbase=$(mktemp -d)
@@ -118,11 +120,13 @@ btrfs subvolume create "$mountroot/home"
 umount "$mountroot"
 mount -o subvol=root,compress=zstd:1 "${loop}p3" "$mountroot"
 
-# The Debian base from the pinned snapshot, verified with Debian's archive keys.
+# The Ubuntu base, every pocket, verified with Ubuntu's archive keys.
+sources=()
+for pocket in $pockets; do sources+=("deb $mirror $pocket $components"); done
 mmdebstrap --mode=root --variant=important --architectures=arm64 --components="${components// /,}" \
-  --keyring="$keyring" --aptopt='Acquire::Check-Valid-Until "false"' --aptopt='Acquire::Retries "5"' \
+  --keyring="$keyring" --aptopt='Acquire::Retries "5"' \
   --include=ca-certificates,curl,gpg,locales,sudo,systemd-sysv,systemd-resolved \
-  "$suite" "$mountroot" "deb $mirror $suite $components"
+  "$suite" "$mountroot" "${sources[@]}"
 
 mkdir -p "$mountroot"/{dev,proc,sys,run,boot}
 mount "${loop}p2" "$mountroot/boot"
@@ -137,7 +141,7 @@ mount -t tmpfs tmpfs "$mountroot/run"
 rm -f "$mountroot/etc/resolv.conf"
 cp -L /etc/resolv.conf "$mountroot/etc/resolv.conf"
 
-# Aurora's repository, checked with its pinned key, ahead of Debian's through
+# Aurora's repository, checked with its pinned key, ahead of Ubuntu's through
 # the pin aurora-archive-keyring installs (written here too, for the build).
 install -d -m 0755 "$mountroot/etc/apt/keyrings" "$mountroot/etc/apt/preferences.d"
 gpg --batch --dearmor < "$key" > "$mountroot/etc/apt/keyrings/aurora-build.gpg"
@@ -153,15 +157,14 @@ cp "$root/packages/aurora-archive-keyring/aurora.pref" "$mountroot/etc/apt/prefe
 # every update, which would undo the hardened core image.
 packages=(aurora-archive-keyring linux-image-aurora aurora-userpages aurora-boot aurora-firstboot aurora-firmware
   aura uboot-aurora update-aura grub-efi-arm64-bin grub2-common dracut cryptsetup-bin systemd-cryptsetup
-  btrfs-progs python3 network-manager wpasupplicant bluez wireless-regdb firmware-linux aurora-sep fprintd libpam-fprintd
+  btrfs-progs python3 network-manager wpasupplicant bluez wireless-regdb linux-firmware aurora-sep fprintd libpam-fprintd
   avd-fw libva-v4l2-request upower mesa-vulkan-drivers libgl1-mesa-dri libegl-mesa0 mesa-aurora-fex-guest
   aurora-system-fixes aurora-logos aurora-audio alsa-utils alsa-ucm-conf-aurora aurora-bless
   aurora-nvram aurora-btsync aurora-wifisync aurora-panel-nits aurora-camera-denoise aurora-kbd-light aurora-wifi-firmware lzfse
   aurora-fido aurora-sep-sk tiny-dfr pipewire-pulse pipewire-alsa openssh-server openssh-client)
-# alarm-aurora's linux-firmware includes the Realtek, MediaTek and Atheros
-# firmware that USB network adapters (r8152, mt76, ath9k_htc) load; Debian's
-# firmware-linux leaves them out.
-packages+=(firmware-realtek firmware-mediatek firmware-atheros firmware-amd-graphics firmware-intel-graphics firmware-nvidia-graphics)
+# Ubuntu's linux-firmware already carries the Realtek, MediaTek and Atheros
+# firmware that USB network adapters (r8152, mt76, ath9k_htc) load, and the
+# AMD, Intel and NVIDIA GPU firmware eGPUs need.
 recommends=--no-install-recommends
 # Desktops carry GameMode with Aurora's settings (aurora-gamemode), as on
 # alarm-aurora; Debian's desktop metapackages bring their applications as
@@ -371,17 +374,17 @@ LC_ALL=C chroot "$mountroot" update-aura /boot/efi/m1n1/boot.bin
 monitor_free=false
 if [[ -e $mountroot/usr/share/aura/monitor-free ]]; then monitor_free=true; fi
 
-# Built from the pinned snapshot; the installed system follows live Debian
-# testing and the Aurora channel it was built for.
+# The installed system follows Ubuntu 26.04 and the Aurora channel it was
+# built for.
 rm -f "$mountroot/etc/apt/sources.list.d/aurora-build.sources" "$mountroot/etc/apt/keyrings/aurora-build.gpg"
 rm -f "$mountroot/etc/apt/sources.list"
 # mmdebstrap keeps its --aptopt options in 99mmdebstrap; they are for the
 # pinned snapshots above. The installed system refuses an expired Release file
 # (check-basics.py's apt check).
 rm -f "$mountroot/etc/apt/apt.conf.d/99mmdebstrap"
-printf 'Types: deb\nURIs: %s\nSuites: %s %s-updates\nComponents: %s\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n\nTypes: deb\nURIs: https://security.debian.org/debian-security\nSuites: %s-security\nComponents: %s\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n' \
-  "$live_mirror" "$suite" "$suite" "$components" "$suite" "$components" > "$mountroot/etc/apt/sources.list.d/debian.sources"
-printf 'Types: deb\nURIs: https://aurorasilicon.org/debian-aurora/%s\nSuites: %s\nComponents: main\nSigned-By: /usr/share/keyrings/aurora-archive-keyring.gpg\n' \
+printf 'Types: deb\nURIs: %s\nSuites: %s\nComponents: %s\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+  "$live_mirror" "$pockets" "$components" > "$mountroot/etc/apt/sources.list.d/ubuntu.sources"
+printf 'Types: deb\nURIs: https://aurorasilicon.org/ubuntu-aurora/%s\nSuites: %s\nComponents: main\nSigned-By: /usr/share/keyrings/aurora-archive-keyring.gpg\n' \
   "$channel" "$distribution" > "$mountroot/etc/apt/sources.list.d/aurora.sources"
 chroot "$mountroot" apt-get clean
 rm -rf "$mountroot"/var/lib/apt/lists/*

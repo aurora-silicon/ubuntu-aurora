@@ -49,7 +49,7 @@ def logos(usr):
 
 
 def aurora_source(channel, suite):
-    return (f'Types: deb\nURIs: https://aurorasilicon.org/debian-aurora/{channel}\nSuites: {suite}\n'
+    return (f'Types: deb\nURIs: https://aurorasilicon.org/ubuntu-aurora/{channel}\nSuites: {suite}\n'
             'Components: main\nSigned-By: /usr/share/keyrings/aurora-archive-keyring.gpg\n')
 
 

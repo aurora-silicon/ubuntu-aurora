@@ -2,7 +2,9 @@ Source: aurora-sep-luks
 Section: admin
 Priority: optional
 Maintainer: Aurora Silicon <noreply@aurorasilicon.org>
-Build-Depends: debhelper-compat (= 13), libcryptsetup-dev, libjson-c-dev, libpam0g-dev, pkgconf
+# libaudit-dev: Ubuntu's pam.pc requires audit (Requires.private), which its
+# libpam0g-dev does not pull in; without it the PAM module is silently skipped.
+Build-Depends: debhelper-compat (= 13), libcryptsetup-dev, libjson-c-dev, libpam0g-dev, libaudit-dev, pkgconf
 Standards-Version: 4.7.2
 Homepage: https://github.com/aurora-silicon/aurora-sep-userspace
 Rules-Requires-Root: no

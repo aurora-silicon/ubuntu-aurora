@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Assemble, sign and verify the apt repository of Aurora's Debian testing packages.
+"""Assemble, sign and verify the apt repository of Aurora's Ubuntu packages.
 
     sign-repository.py --packages DIR --output DIR --channel testing [--production]
     sign-repository.py --refresh DIR --output DIR --channel testing [--production]
 
 The repository has component `main` (arm64 and all) and one distribution per
-channel, served at https://aurorasilicon.org/debian-aurora/<channel>: `aurora`
+channel, served at https://aurorasilicon.org/ubuntu-aurora/<channel>: `aurora`
 for Testing, which its installed systems already follow, and `aurora-<channel>`
 for the others. The distribution is the signed Suite and Codename, so a
 Release file signed for one channel does not pass as another's, and apt
@@ -38,7 +38,7 @@ import edge
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'Aurora Silicon'
-LABEL = 'Aurora, based on Debian testing'
+LABEL = 'Aurora, based on Ubuntu 26.04'
 SUITE = 'aurora'
 CHANNELS = ('testing', 'nightly', 'stable', 'edge')
 # How long a signed Release file is valid. apt stops taking updates from a
@@ -48,7 +48,7 @@ VALID_FOR = datetime.timedelta(days=7)
 # The date a snapshot's packages were signed. A refresh keeps it, so it orders
 # snapshots where Date only says when the Release file was last signed.
 SNAPSHOT_DATE = 'Aurora-Snapshot-Date'
-PAGES = 'https://aurorasilicon.org/debian-aurora'
+PAGES = 'https://aurorasilicon.org/ubuntu-aurora'
 
 
 def run(command, **kwargs):
@@ -70,7 +70,7 @@ def distribution(channel):
 
 
 def description(channel):
-    return f'Aurora packages for Debian testing ({channel} channel)'
+    return f'Aurora packages for Ubuntu 26.04 ({channel} channel)'
 
 
 def format_date(when):

@@ -1,6 +1,6 @@
 #!/usr/bin/make -f
 # Mirrors alarm-aurora's linux-aurora PKGBUILD: the committed full
-# configuration plus the source-pinned asahi.config, LLVM 23 and the pinned
+# configuration plus the source-pinned asahi.config, LLVM 22 (Ubuntu 26.04's newest) and the pinned
 # Rust toolchain with the kernel's private bindgen. Packaged the Debian way:
 # versioned image and headers packages, /boot/vmlinuz-<release>, and
 # /etc/kernel/postinst.d hooks (dracut, update-grub, update-m1n1).
@@ -28,15 +28,15 @@ export KBUILD_BUILD_USER := linux-aurora
 export KBUILD_BUILD_TIMESTAMP := $(shell date -Ru -d @$(SOURCE_DATE_EPOCH))
 export RUSTUP_HOME := $(CURDIR)/debian/.rustup
 export CARGO_HOME := $(CURDIR)/debian/.cargo
-# LLVM 23's unversioned tools (clang, ld.lld), which the private bindgen's tests call.
-export PATH := $(CARGO_HOME)/bin:/usr/lib/llvm-23/bin:$(PATH)
+# LLVM 22's unversioned tools (clang, ld.lld), which the private bindgen's tests call.
+export PATH := $(CARGO_HOME)/bin:/usr/lib/llvm-22/bin:$(PATH)
 export RUSTUP_TOOLCHAIN := $(RUST)
-export LIBCLANG_PATH := /usr/lib/llvm-23/lib
+export LIBCLANG_PATH := /usr/lib/llvm-22/lib
 export AURORA_BINDGEN_REAL := $(CURDIR)/debian/private-bindgen/bin/bindgen
 # Kbuild assigns BINDGEN itself, so it is passed on every make command line.
 # The kernel's own build flags only: debhelper's exported CFLAGS/LDFLAGS are
 # for the target and would reach the build machine's host tools.
-KMAKE = env -u CFLAGS -u CPPFLAGS -u CXXFLAGS -u LDFLAGS $(MAKE) -j$(JOBS) LLVM=-23 O=$(O) LOCALVERSION= \
+KMAKE = env -u CFLAGS -u CPPFLAGS -u CXXFLAGS -u LDFLAGS $(MAKE) -j$(JOBS) LLVM=-22 O=$(O) LOCALVERSION= \
 	BINDGEN=$(CURDIR)/debian/bindgen-kernel.py \
 	RUSTFMT="$$(rustup which --toolchain $(RUST) rustfmt)"
 
@@ -70,7 +70,7 @@ override_dh_auto_build:
 	# apfs (the pin's apfs component): kmod/Makefile builds the Rust engine with
 	# cargo (crates from its Cargo.lock, core and alloc from rust-src), then
 	# links it with the C glue against this tree.
-	env -u CFLAGS -u CPPFLAGS -u CXXFLAGS -u LDFLAGS $(MAKE) -C apfs/kmod -j$(JOBS) LLVM=-23 KDIR=$(O) \
+	env -u CFLAGS -u CPPFLAGS -u CXXFLAGS -u LDFLAGS $(MAKE) -C apfs/kmod -j$(JOBS) LLVM=-22 KDIR=$(O) \
 	  LOCALVERSION= BINDGEN=$(CURDIR)/debian/bindgen-kernel.py modules
 	# The launcher includes this tree's prctl.h, so its numbers match the kernel.
 	$(MAKE) -C tools/aurora-userpages CC=$(DEB_HOST_GNU_TYPE)-gcc CFLAGS="$(CFLAGS)" CPPFLAGS="$(CPPFLAGS)" \

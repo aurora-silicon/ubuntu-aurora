@@ -7,10 +7,12 @@ Standards-Version: 4.7.2
 Homepage: https://github.com/aurora-silicon/alarm-aurora
 Rules-Requires-Root: no
 
+# Ubuntu 26.04 has bluez 5.85; alarm-aurora's bluez>=5.87 has no recorded reason
+# (docs/parity/apps.md), so the Ubuntu build takes any bluez.
 Package: aurora-system-fixes
 Architecture: all
 Multi-Arch: foreign
-Depends: systemd, udev, bluez (>= 5.87), ethtool, iw, procps,
+Depends: systemd, udev, bluez, ethtool, iw, procps,
  aurora-panel-nits, aurora-nvram, aurora-btsync, ${misc:Depends}
 Description: Aurora system drop-ins awaiting named upstream fixes
  systemd, udev and GSettings defaults for Apple Silicon Macs, each

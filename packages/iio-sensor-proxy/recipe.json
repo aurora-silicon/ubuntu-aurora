@@ -2,7 +2,7 @@
   "source": "iio-sensor-proxy",
   "version": "3.9-1+aurora1",
   "kind": "rebuild",
-  "debian": {"source": "iio-sensor-proxy", "version": "3.9-1"},
+  "debian": {"source": "iio-sensor-proxy", "version": "3.9-1", "archive": "debian"},
   "changes": "Report the light sensor's correlated colour temperature as the ColorTemperature property (the same patch as alarm-aurora and fedora-aurora).",
   "alarm": ["iio-sensor-proxy-aurora"]
 }

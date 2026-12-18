@@ -118,6 +118,15 @@ diff --git a/debian/control b/debian/control
 index 8e1a3df..29a5e6d 100644
 --- a/debian/control
 +++ b/debian/control
+@@ -3,7 +3,7 @@ Source: upower
+ Maintainer: Utopia Maintenance Team <pkg-utopia-maintainers@lists.alioth.debian.org>
+ Uploaders: Michael Biebl <biebl@debian.org>,
+            Martin Pitt <mpitt@debian.org>,
+-Build-Depends: debhelper-compat (= 14),
++Build-Depends: debhelper-compat (= 13),
+                dh-sequence-gir,
+                dh-exec,
+                meson (>= 0.60.0),
 @@ -14,7 +14,6 @@ Build-Depends: debhelper-compat (= 14),
                 gettext (>= 0.19.8),
                 libglib2.0-dev (>= 2.76),

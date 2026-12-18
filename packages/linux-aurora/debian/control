@@ -5,7 +5,7 @@ Maintainer: Aurora Silicon <noreply@aurorasilicon.org>
 Build-Depends: debhelper-compat (= 13), bc, bison, flex, cpio, kmod,
  xz-utils, zstd, rsync,
  patch, perl:native, python3:native, openssl, libssl-dev:native, libelf-dev:native,
- dwarves, pkgconf:native, clang-23:native, lld-23:native, llvm-23:native, libclang-23-dev:native,
+ dwarves, pkgconf:native, clang-22:native, lld-22:native, llvm-22:native, libclang-22-dev:native,
  rustup:native, ca-certificates, libc6-dev, file <!cross>
 Standards-Version: 4.7.2
 Homepage: https://github.com/aurora-silicon/linux

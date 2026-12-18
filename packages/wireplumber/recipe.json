@@ -1,0 +1,8 @@
+{
+  "source": "wireplumber",
+  "version": "0.5.19-1+aurora1",
+  "kind": "rebuild",
+  "debian": {"source": "wireplumber", "version": "0.5.19-1", "archive": "debian"},
+  "changes": "Debian testing's WirePlumber, unchanged, built for Ubuntu 26.04: aurora-audio needs WirePlumber 0.5.16 or later (as alarm-aurora's does), and Ubuntu 26.04 ships 0.5.13.",
+  "notes": "Ubuntu only. No Aurora patches; drop this recipe once Ubuntu's WirePlumber reaches 0.5.16."
+}

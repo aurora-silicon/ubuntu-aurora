@@ -1,8 +1,8 @@
 {
   "source": "network-manager",
-  "version": "1.58.1-1+aurora1",
+  "version": "1.54.3-2ubuntu3.1+aurora1",
   "kind": "rebuild",
-  "debian": {"source": "network-manager", "version": "1.58.1-1"},
+  "debian": {"source": "network-manager", "version": "1.54.3-2ubuntu3.1"},
   "changes": "Keep a Wake-on-LAN/WLAN device that is still activated after wake instead of taking it down and reconnecting it (the same patch as alarm-aurora and fedora-aurora).",
   "alarm": ["networkmanager-aurora"],
   "cross": false,
