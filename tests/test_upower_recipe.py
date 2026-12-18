@@ -11,7 +11,7 @@ class UpowerRecipeTests(unittest.TestCase):
         recipe = json.loads((UPOWER / 'recipe.json').read_text())
         self.assertEqual(recipe['source'], 'upower')
         self.assertEqual(recipe['kind'], 'rebuild')
-        self.assertEqual(recipe['debian'], {'source': 'upower', 'version': '1.91.5-1'})
+        self.assertEqual(recipe['debian'], {'source': 'upower', 'version': '1.91.5-1', 'archive': 'debian'})
         suffix = recipe['version'].removeprefix('1.91.5-1+aurora')
         self.assertNotEqual(suffix, recipe['version'])
         self.assertGreaterEqual(int(suffix), 2)

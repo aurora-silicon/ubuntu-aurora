@@ -22,7 +22,7 @@ class FirefoxRecipeTests(unittest.TestCase):
         pkg = ROOT / 'packages/firefox'
         packaging = (pkg / 'packaging.patch').read_text()
         self.assertIn('--disable-debug-symbols', packaging)
-        self.assertIn('bullseye bookworm trixie unknown', packaging)
+        self.assertIn('bullseye bookworm trixie resolute unknown', packaging)
         self.assertIn('-               libnss3-dev (>= 2:3.134~),', packaging)
         patches = sorted(p.name for p in (pkg / 'patches').glob('*.patch'))
         self.assertEqual(patches, [
@@ -30,6 +30,8 @@ class FirefoxRecipeTests(unittest.TestCase):
             '0002-Allow-sysinfo-in-the-RDD-sandbox-for-Mesa-s-zink-driver.patch',
             '0003-FFmpeg-enable-V4L2-M2M-hardware-H.264-HEVC-encoding.patch',
             '0004-Enable-remote-platform-video-encoder-by-default.patch',
+            '0005-Provide-sized-operator-delete-in-wasm32-cxxalloc.patch',
+            '0006-Provide-aborting-cxa-stubs-for-wasm32-rlbox.patch',
         ])
         v4l2_patch = (pkg / 'patches/0003-FFmpeg-enable-V4L2-M2M-hardware-H.264-HEVC-encoding.patch').read_text()
         self.assertIn('HasV4L2M2MEncoder(AV_CODEC_ID_H264)', v4l2_patch)

@@ -176,7 +176,7 @@ case $desktop in
       plasma-login-manager konsole dolphin plasma-nm firefox xdg-desktop-portal-kde plasma-setup plymouth
       plymouth-theme-aurora gamemode aurora-gamemode sddm-);;
   gnome) recommends=--install-recommends
-    packages+=(ubuntu-desktop-minimal iio-sensor-proxy firefox gnome-backgrounds fwupd
+    packages+=(ubuntu-desktop-minimal iio-sensor-proxy gnome-extensions-app firefox gnome-backgrounds fwupd
       plymouth plymouth-theme-aurora gamemode aurora-gamemode
       os-prober- cloud-init- kdump-tools-
       ubuntu-insights- ubuntu-report- whoopsie-);;

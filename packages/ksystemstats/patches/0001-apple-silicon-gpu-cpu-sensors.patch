@@ -725,8 +725,8 @@ diff --git a/plugins/gpu/LinuxBackend.cpp b/plugins/gpu/LinuxBackend.cpp
 index 139d8a0..874df83 100644
 --- a/plugins/gpu/LinuxBackend.cpp
 +++ b/plugins/gpu/LinuxBackend.cpp
-@@ -13,6 +13,7 @@
- #include <processcore/gpu_utils.h>
+@@ -11,6 +11,7 @@
+ #include <libudev.h>
  
  #include "LinuxAmdGpu.h"
 +#include "LinuxAppleAgxGpu.h"

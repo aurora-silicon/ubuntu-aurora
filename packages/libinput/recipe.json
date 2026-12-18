@@ -5,6 +5,7 @@
   "debian": {
     "source": "libinput",
     "version": "1.32.0-1",
+    "archive": "debian",
     "snapshot": "20261213T000000Z"
   },
   "patch_bundle": {
