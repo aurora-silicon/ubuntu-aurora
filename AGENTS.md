@@ -1,4 +1,4 @@
-# debian-aurora: contributor notes
+# aurora-ubuntu: contributor notes
 
 For everyone who changes this repository, human or agent. Aurora Silicon's rulebook ([aurora-silicon/agent-guidelines](https://github.com/aurora-silicon/agent-guidelines)) applies; these are the repository's own notes.
 
@@ -10,25 +10,25 @@ For everyone who changes this repository, human or agent. Aurora Silicon's ruleb
 
 [docs/packaging.md](docs/packaging.md) is the recipe format. In short:
 
-- One recipe per Debian source package in `packages/<name>/`: `recipe.json` plus `debian/` (upstream, native) or `patches/` and `packaging.patch` (rebuild). Never commit `debian/changelog`; `recipe.py` writes it from `version` and `changes`.
-- A rebuild of a Debian package is preferred when Debian testing ships the same software. It keeps Debian's source name and adds `+auroraN` to Debian's version.
-- Maintainer `Aurora Silicon <noreply@aurorasilicon.org>`. Install paths follow Debian (merged `/usr`, `/usr/lib/<triplet>`), not Arch.
-- A package that replaces a Debian package of another name declares `Provides`, `Conflicts` and `Replaces`.
-- Units are enabled by `dh_installsystemd` only where alarm-aurora's preset enables them; everything else is `--no-enable`; aurora-speaker-upgrade.service is enabled, as alarm-aurora's and fedora-aurora's presets enable it. `aurora-boot`'s presets record the same decisions, and an image build fails if its first boot would change a unit.
+- One recipe per Debian-format source package in `packages/<name>/`: `recipe.json` plus `debian/` (upstream, native) or `patches/` and `packaging.patch` (rebuild). Never commit `debian/changelog`; `recipe.py` writes it from `version` and `changes`.
+- A rebuild of an Ubuntu 26.04 (`resolute`) package is preferred when Ubuntu ships the same upstream series. When Ubuntu carries an older series than Aurora needs, `"archive": "debian"` rebuilds the Debian testing/unstable source against the Ubuntu 26.04 build root. Rebuilds keep the distro source name and add `+auroraN` to the version.
+- Maintainer `Aurora Silicon <noreply@aurorasilicon.org>`. Install paths follow Debian/Ubuntu (merged `/usr`, `/usr/lib/<triplet>`), not Arch.
+- A package that replaces a distro package of another name declares `Provides`, `Conflicts` and `Replaces`.
+- Units are enabled by `dh_installsystemd` only where Aurora's preset enables them; everything else is `--no-enable`; `aurora-speaker-upgrade.service` is enabled, as `alarm-aurora`'s and `fedora-aurora`'s presets enable it. `aurora-boot`'s presets record the same decisions (including Ubuntu 26.04 core/desktop units), and an image build fails if its first boot would change a unit.
 - Build-Depends must resolve in a cross build: `:native` on build tools whose `Multi-Arch` is `allowed`, `same` or absent, never on `Multi-Arch: foreign` ones, and never the target compiler.
 - Packages are `arm64` or `all`. The x86-64 FEX guest libraries are the one exception and say so.
 - `python3 scripts/recipe.py check` must pass. Build what you change with `scripts/build-package` (`--cross` on amd64), and record each package's outcome in `docs/parity/`.
 
 ## Safety and content
 
-- Hardware safety values come from the machine, never from tables or constants in a recipe. Speaker output stays off unless a protection daemon holds it; no package may enable speakers another way. speakerguardd v2 is the only speaker protection: aurora-audio requires it and aurora-speaker-upgrade and replaces the speakersafetyd, speakersafetyd-aurora-profiles and speakerguardd 0.1 builds Aurora shipped; those source packages stay buildable but no install pulls them (docs/parity/audio.md).
+- Hardware safety values come from the machine, never from tables or constants in a recipe. Speaker output stays off unless a protection daemon holds it; no package may enable speakers another way. `speakerguardd` v2 is the only speaker protection: `aurora-audio` requires it and `aurora-speaker-upgrade` replaces the legacy `speakersafetyd`, `speakersafetyd-aurora-profiles` and `speakerguardd` 0.1 builds (`docs/parity/audio.md`).
 - No Apple code, firmware or tuning values, and no private keys, in this repository. The development signing key (`scripts/dev-signing-key`) stays local; publication refuses a keyring that carries it.
 
 ## Images and checks
 
-- `scripts/build-image` follows alarm-aurora's image build; [docs/images.md](docs/images.md) lists where Debian differs. Keep it that way: a change to alarm-aurora's build has a Debian counterpart here, or a note in that document.
-- `scripts/check-basics.py` keeps alarm-aurora's checks and command line. A new basic every image must have goes there, with a passing and a failing case in `tests/test_check_basics.py`.
-- `.github/workflows/images.yml` uploads `<profile>-candidate` with `out/<profile>-filesystems.tar.zst{,.sha256}` and attests the archive. aurora-distributions' `build-payload.yml` reads exactly that, so keep the artifact name, paths and attestation.
+- `scripts/build-image` follows `debian-aurora` and `alarm-aurora`'s image build; [docs/images.md](docs/images.md) lists where Ubuntu 26.04 differs. Keep it that way.
+- `scripts/check-basics.py` keeps `alarm-aurora` and `debian-aurora`'s checks and command line, plus Ubuntu-specific checks (such as NetworkManager wired device management). A new basic every image must have goes there, with passing and failing cases in `tests/test_check_basics.py`.
+- `.github/workflows/images.yml` uploads `<profile>-candidate` with `out/<profile>-filesystems.tar.zst{,.sha256}` and attests the archive. `aurora-distributions`' `build-payload.yml` reads exactly that, so keep the artifact name, paths and attestation.
 - Pin third-party actions and reusable workflows by full commit SHA.
 
 ## Before a pull request

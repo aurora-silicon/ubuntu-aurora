@@ -1,5 +1,7 @@
 # Audio and speaker safety
 
+> **Note:** The detailed notes below are inherited from `debian-aurora` (Debian testing snapshot `20261120T000000Z`). On Ubuntu 26.04 (`resolute`), `alsa-utils` is rebuilt from Ubuntu while `pipewire`, `wireplumber`, `lsp-plugins`, and `speakersafetyd` use `"archive": "debian"`; see [docs/alarm-parity.md](../alarm-parity.md) for current versions.
+
 Debian counterparts of alarm-aurora's audio and speaker protection packages.
 Debian versions are testing's at snapshot 20261120T000000Z.
 

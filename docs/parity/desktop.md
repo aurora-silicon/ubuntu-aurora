@@ -1,5 +1,7 @@
 # Desktop
 
+> **Note:** The detailed notes below are inherited from `debian-aurora` (Debian testing snapshot `20261120T000000Z`). On Ubuntu 26.04 (`resolute`), the active desktop profile is `ubuntu-gnome` (`ubuntu-desktop-minimal` with Ubuntu 50.x GNOME rebuilds: `mutter 50.1`, `gnome-settings-daemon 50.0`, `gnome-control-center 50.3`, `iio-sensor-proxy 3.8`, `plymouth 24.004.60`); see [docs/alarm-parity.md](../alarm-parity.md) for current versions.
+
 Debian testing at the `images/base.json` snapshot (20261120T000000Z) ships
 older desktop releases than alarm-aurora: Plasma 6.7.4 (alarm-aurora 6.8.2),
 Mutter 51.0 and gnome-settings-daemon 51.0 (alarm-aurora 51.1). Aurora's

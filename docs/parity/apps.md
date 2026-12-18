@@ -1,5 +1,7 @@
 # Networking, storage and applications
 
+> **Note:** The detailed notes below are inherited from `debian-aurora` (Debian testing snapshot `20261120T000000Z`). For current Ubuntu 26.04 (`resolute`) recipe versions and archive sources, see [docs/alarm-parity.md](../alarm-parity.md).
+
 Debian testing (forky) at snapshot `20261120T000000Z`.
 
 | alarm-aurora | Debian source | Kind | Version | Status |

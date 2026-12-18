@@ -1,5 +1,7 @@
 # Graphics, video and x86 compatibility
 
+> **Note:** The detailed notes below are inherited from `debian-aurora` (Debian testing snapshot `20261120T000000Z`). On Ubuntu 26.04 (`resolute`), `mesa` (`26.3.0~devel.202612070125.73256d5c5e0-2`) and `libdrm` (`2.4.134-3+aurora1`, `"archive": "debian"`) are built and verified on M4/M5 hardware; see [docs/alarm-parity.md](../alarm-parity.md) for current versions.
+
 Debian counterparts of alarm-aurora's Mesa, video decode, FEX and Steam
 packages. Debian versions are testing's at snapshot 20261120T000000Z.
 

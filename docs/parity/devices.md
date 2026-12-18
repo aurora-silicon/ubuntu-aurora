@@ -1,5 +1,7 @@
 # Secure Enclave, Touch ID and device services
 
+> **Note:** The detailed notes below are inherited from `debian-aurora` (Debian testing snapshot `20261120T000000Z`). See [docs/alarm-parity.md](../alarm-parity.md) for current Ubuntu 26.04 (`resolute`) recipe versions.
+
 Debian testing (forky) counterparts of alarm-aurora's Secure Enclave, Touch ID and device-service packages. All of them build with `scripts/build-package --cross`. In cross mode sbuild switches on the `cross nocheck` profiles, so no package ran its tests during these builds. The Python and shell suites of aurora-xart, aurora-diag and aurora-wifi-firmware were run on the host from the pinned sources and passed. libfprint and fprintd were also built emulated (arm64 build root under qemu, no `--cross`), which runs their tests: see their sections.
 
 ## Summary
