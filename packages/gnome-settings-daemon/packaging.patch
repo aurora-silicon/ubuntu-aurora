@@ -1,0 +1,10 @@
+--- a/debian/control
++++ b/debian/control
+@@ -35,6 +35,7 @@ Build-Depends: debhelper-compat (= 13),
+                libpolkit-gobject-1-dev (>= 0.114),
+                libpulse-dev,
+                libsystemd-dev [linux-any],
++               gir1.2-upowerglib-1.0 <!nocheck>,
+                libupower-glib-dev (>= 0.99.12),
+                libx11-dev,
+                libxext-dev,
