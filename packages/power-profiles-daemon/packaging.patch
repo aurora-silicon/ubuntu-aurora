@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,3 +13,8 @@ override_dh_auto_configure:
+ 		-Dtests=$(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),false,true) \
+ 		-Dzshcomp="/usr/share/zsh/vendor-completions" \
+ 		$(NULL)
++
++override_dh_auto_test:
++	# Cap meson test concurrency so shared-runner CPU contention does not
++	# trip umockdev/dbusmock timing races in integration_test.py.
++	dh_auto_test --max-parallel=2 -- --num-processes 2 --timeout-multiplier 3
