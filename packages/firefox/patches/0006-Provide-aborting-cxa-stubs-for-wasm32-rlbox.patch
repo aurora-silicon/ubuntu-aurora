@@ -9,7 +9,7 @@ cleanly and trap on unreachable throw paths.
 
 --- a/third_party/rlbox_wasm2c_sandbox/c_src/wasm2c_sandbox_wrapper.c
 +++ b/third_party/rlbox_wasm2c_sandbox/c_src/wasm2c_sandbox_wrapper.c
-@@ -5,3 +5,23 @@ int main(int argc, char *argv[]) {
+@@ -5,3 +5,24 @@ int main(int argc, char *argv[]) {
      (void) argv;
      abort();
  }
