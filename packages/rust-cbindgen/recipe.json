@@ -1,0 +1,13 @@
+{
+  "source": "rust-cbindgen",
+  "version": "0.29.4+ds-1+aurora1",
+  "kind": "rebuild",
+  "debian": {
+    "source": "rust-cbindgen",
+    "version": "0.29.4+ds-1",
+    "archive": "debian",
+    "snapshot": "20261209T120000Z"
+  },
+  "changes": "Backport Debian testing's rust-cbindgen 0.29.4+ds-1 for Ubuntu 26.04 (which ships cbindgen 0.29.2-3), required by Firefox 162 (>= 0.29.4). Use Ubuntu 26.04's librust-serial-test-3-dev for the test dev-dependency instead of Debian's librust-serial-test-4-dev.",
+  "notes": "Every Build-Depends-Arch crate of rust-cbindgen 0.29.4 is already satisfied by Ubuntu 26.04; only the test-only serial_test dev-dependency differs (3.2.0 in Ubuntu 26.04 vs 4.0.1 in Debian testing)."
+}

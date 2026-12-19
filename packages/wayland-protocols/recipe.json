@@ -1,0 +1,12 @@
+{
+  "source": "wayland-protocols",
+  "version": "1.50-1+aurora1",
+  "kind": "rebuild",
+  "debian": {
+    "source": "wayland-protocols",
+    "version": "1.50-1",
+    "archive": "debian"
+  },
+  "changes": "Backport Debian testing's wayland-protocols 1.50-1 for Ubuntu 26.04 (which ships 1.47-1), required by Mesa 27.0.0-devel. Disable Meson's XML-scanner tests (-Dtests=false) so it builds with Ubuntu 26.04's libwayland-dev 1.24.0.",
+  "notes": "Architecture: all Wayland protocol XMLs. Meson only requires wayland-scanner >= 1.25.0 when tests=true; with -Dtests=false it requires >= 1.22.90 and installs the identical protocol definitions."
+}

@@ -1,0 +1,11 @@
+--- a/debian/control
++++ b/debian/control
+@@ -4,7 +4,7 @@ Section: utils
+ Build-Depends: debhelper-compat (= 13),
+  dh-sequence-cargo,
+  help2man,
+- librust-serial-test-4-dev (>= 4.0.1),
++ librust-serial-test-3-dev,
+  cython3,
+  librust-pretty-assertions-dev
+ Build-Depends-Arch: cargo:native,

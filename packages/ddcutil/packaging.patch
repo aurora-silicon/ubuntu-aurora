@@ -1,0 +1,11 @@
+--- a/debian/control
++++ b/debian/control
+@@ -1,7 +1,7 @@
+ Source: ddcutil
+ Section: utils
+ Maintainer: Nicolas Schodet <nschodet@debian.org>
+-Build-Depends: debhelper-compat (= 14),
++Build-Depends: debhelper-compat (= 13),
+                libacl1-dev,
+                libdbus-1-dev,
+                libdrm-dev,

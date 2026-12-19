@@ -29,7 +29,7 @@ libfprint-2.so.2 libfprint-2-2 #MINVER#
  fp_device_get_finger_status@LIBFPRINT_2.0.0 1:1.90.4
  fp_device_get_name@LIBFPRINT_2.0.0 1:1.90.1
  fp_device_get_nr_enroll_stages@LIBFPRINT_2.0.0 1:1.90.1
- fp_device_get_password_required@LIBFPRINT_2.0.0 1:1.94.100-1+aurora1~
+ fp_device_get_password_required@LIBFPRINT_2.0.0 2:1.94.100-1+aurora1~
  fp_device_get_scan_type@LIBFPRINT_2.0.0 1:1.90.1
  fp_device_get_temperature@LIBFPRINT_2.0.0 1:1.94.1
  fp_device_get_type@LIBFPRINT_2.0.0 1:1.90.1

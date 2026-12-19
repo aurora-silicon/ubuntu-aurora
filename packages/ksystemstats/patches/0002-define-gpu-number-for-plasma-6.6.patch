@@ -1,0 +1,27 @@
+From: Bartosz Nitka <niteria@gmail.com>
+Subject: Derive next gpuNumber for Plasma 6.6's LinuxBackend::start()
+
+Plasma 6.7 replaced LinuxBackend::start()'s drmNumber with a running
+gpuNumber counter, which 0001-apple-silicon-gpu-cpu-sensors.patch uses
+for platform AGX GPUs. Ubuntu 26.04 ships Plasma 6.6.7, which still uses
+drmNumber in the PCI loop, so initialize gpuNumber past any existing PCI
+GPU IDs before scanning platform devices.
+
+--- a/plugins/gpu/LinuxBackend.cpp
++++ b/plugins/gpu/LinuxBackend.cpp
+@@ -76,6 +76,15 @@ void LinuxBackend::start()
+ 
+     udev_enumerate_unref(enumerate);
+ 
++    int gpuNumber = 0;
++    for (const auto *dev : std::as_const(m_devices)) {
++        bool ok = false;
++        int n = dev->id().mid(3).toInt(&ok);
++        if (ok && n >= gpuNumber) {
++            gpuNumber = n + 1;
++        }
++    }
++
+     auto platformEnum = udev_enumerate_new(m_udev);
+     udev_enumerate_add_match_subsystem(platformEnum, "platform");
+     udev_enumerate_scan_devices(platformEnum);

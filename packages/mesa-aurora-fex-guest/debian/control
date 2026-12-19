@@ -47,7 +47,7 @@ Build-Depends:
  python3-packaging,
  python3-yaml:native,
  spirv-tools-dev:native,
- wayland-protocols,
+ wayland-protocols (>= 1.50),
  x11proto-dev,
  zlib1g-dev:native
 Rules-Requires-Root: no
