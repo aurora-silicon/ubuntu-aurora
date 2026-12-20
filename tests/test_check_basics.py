@@ -136,6 +136,9 @@ class CheckBasicsTests(unittest.TestCase):
         write(u / 'lib/locale/locale-archive', b'\0en_US.utf8\0')
         link(e / 'systemd/system/multi-user.target.wants/NetworkManager.service',
              '/usr/lib/systemd/system/NetworkManager.service')
+        write(u / 'lib/systemd/system/chrony.service', '[Service]\nExecStart=/usr/sbin/chronyd\n')
+        link(e / 'systemd/system/multi-user.target.wants/chrony.service',
+             '/usr/lib/systemd/system/chrony.service')
         write(e / 'apt/sources.list.d/aurora.sources', aurora_source('testing', 'aurora'))
         write(e / 'apt/preferences.d/aurora.pref',
               (ROOT / 'packages/aurora-archive-keyring/aurora.pref').read_text())
@@ -143,6 +146,15 @@ class CheckBasicsTests(unittest.TestCase):
         touchid_files(root, profile)
         if profile != 'minimal':
             logos(u)
+            for unit, target in (('cups.socket', 'sockets.target.wants'),
+                                 ('cups.path', 'multi-user.target.wants'),
+                                 ('cups.service', 'multi-user.target.wants'),
+                                 ('cups-browsed.service', 'multi-user.target.wants'),
+                                 ('avahi-daemon.service', 'multi-user.target.wants'),
+                                 ('systemd-oomd.socket', 'sockets.target.wants'),
+                                 ('systemd-oomd.service', 'multi-user.target.wants')):
+                write(u / 'lib/systemd/system' / unit, '[Install]\nWantedBy=multi-user.target\n')
+                link(e / 'systemd/system' / target / unit, f'/usr/lib/systemd/system/{unit}')
         if profile == 'gnome':
             write(u / 'bin/gnome-terminal', mode=0o755)
             write(u / 'share/applications/org.gnome.Terminal.desktop')
@@ -385,6 +397,68 @@ class CheckBasicsTests(unittest.TestCase):
         self.assert_passes('gnome', overridden)
 
     # Lid
+
+    def test_printing_unit_off_fails(self):
+        for unit, target in (('cups.socket', 'sockets.target.wants'),
+                             ('cups.path', 'multi-user.target.wants'),
+                             ('cups.service', 'multi-user.target.wants'),
+                             ('cups-browsed.service', 'multi-user.target.wants'),
+                             ('avahi-daemon.service', 'multi-user.target.wants')):
+            for profile in ('gnome', 'kde'):
+                with self.subTest(unit=unit, profile=profile):
+                    self.fresh()
+                    self.assert_fails(profile, lambda root: (root / 'etc/systemd/system' / target / unit).unlink(),
+                                      f'{unit} is installed but not enabled')
+
+    def test_desktop_without_cups_passes(self):
+        def mutate(root):
+            for unit, target in (('cups.socket', 'sockets.target.wants'),
+                                 ('cups.path', 'multi-user.target.wants'),
+                                 ('cups.service', 'multi-user.target.wants'),
+                                 ('cups-browsed.service', 'multi-user.target.wants')):
+                (root / 'etc/systemd/system' / target / unit).unlink()
+                (root / 'usr/lib/systemd/system' / unit).unlink()
+        self.assert_passes('gnome', mutate)
+
+    def test_oomd_unit_off_fails(self):
+        for unit, target in (('systemd-oomd.socket', 'sockets.target.wants'),
+                             ('systemd-oomd.service', 'multi-user.target.wants')):
+            with self.subTest(unit=unit):
+                self.fresh()
+                self.assert_fails('gnome', lambda root: (root / 'etc/systemd/system' / target / unit).unlink(),
+                                  f'{unit} is installed but not enabled')
+
+    def test_desktop_without_oomd_passes(self):
+        def mutate(root):
+            for unit, target in (('systemd-oomd.socket', 'sockets.target.wants'),
+                                 ('systemd-oomd.service', 'multi-user.target.wants')):
+                (root / 'etc/systemd/system' / target / unit).unlink()
+                (root / 'usr/lib/systemd/system' / unit).unlink()
+        self.assert_passes('gnome', mutate)
+
+    def test_missing_time_service_fails(self):
+        def mutate(root):
+            (root / 'etc/systemd/system/multi-user.target.wants/chrony.service').unlink()
+            (root / 'usr/lib/systemd/system/chrony.service').unlink()
+        for profile in ('gnome', 'kde', 'minimal'):
+            with self.subTest(profile=profile):
+                self.fresh()
+                self.assert_fails(profile, mutate, 'no network time service')
+
+    def test_disabled_time_service_fails(self):
+        self.assert_fails('gnome', lambda root: (
+            root / 'etc/systemd/system/multi-user.target.wants/chrony.service').unlink(),
+            'chrony.service is installed but not enabled')
+
+    def test_timesyncd_instead_of_chrony_passes(self):
+        def mutate(root):
+            (root / 'etc/systemd/system/multi-user.target.wants/chrony.service').unlink()
+            (root / 'usr/lib/systemd/system/chrony.service').unlink()
+            write(root / 'usr/lib/systemd/system/systemd-timesyncd.service',
+                  '[Service]\nExecStart=/usr/lib/systemd/systemd-timesyncd\n')
+            link(root / 'etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service',
+                 '/usr/lib/systemd/system/systemd-timesyncd.service')
+        self.assert_passes('minimal', mutate)
 
     def test_lid_policy_and_masked_sleep_fail(self):
         self.assert_fails('minimal', lambda root: write(root / 'etc/systemd/logind.conf.d/10-lid.conf',

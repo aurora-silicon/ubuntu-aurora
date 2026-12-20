@@ -13,6 +13,12 @@ with Debian's file names:
   wallpaper  GNOME's backgrounds and default picture; Plasma's wallpapers
   logos      Aurora's icons and About logo are present and valid
   network    NetworkManager is enabled; desktops ship its settings UI
+  time       a network time service is installed and enabled (chrony,
+             systemd-timesyncd or ntpsec)
+  printing   desktops with CUPS installed keep CUPS, cups-browsed and Avahi
+             enabled, as Ubuntu's packages enable them
+  oomd       desktops with systemd-oomd installed keep its socket and service
+             enabled, as stock Ubuntu Desktop enables them
   lid        logind still suspends on lid close; sleep is not masked
   touchid    sudo (sudo and sudo-i), polkit and the lock screen offer a
              fingerprint, and sudo and polkit still reach the password; the
@@ -225,6 +231,60 @@ def check_network(root, profile):
             root.path('/usr/share/applications/kcm_networkmanagement.desktop').is_file()
             or root.path('/usr/share/plasma/plasmoids/org.kde.plasma.networkmanagement').is_dir()):
         return "Plasma's network settings (plasma-nm) are missing"
+    return None
+
+
+TIME_SERVICES = (('chrony.service', 'multi-user.target.wants'),
+                 ('systemd-timesyncd.service', 'sysinit.target.wants'),
+                 ('ntpsec.service', 'multi-user.target.wants'))
+
+
+def check_time(root):
+    installed = []
+    for unit, target in TIME_SERVICES:
+        if not root.path(f'/usr/lib/systemd/system/{unit}').is_file():
+            continue
+        installed.append(unit)
+        wants = root.path(f'/etc/systemd/system/{target}') / unit
+        if wants.is_symlink() or wants.exists():
+            return None
+    if installed:
+        return f'{installed[0]} is installed but not enabled'
+    return 'no network time service (chrony, systemd-timesyncd or ntpsec) is installed'
+
+
+PRINTING_UNITS = (('cups.socket', 'sockets.target.wants'),
+                  ('cups.path', 'multi-user.target.wants'),
+                  ('cups.service', 'multi-user.target.wants'),
+                  ('cups-browsed.service', 'multi-user.target.wants'),
+                  ('avahi-daemon.service', 'multi-user.target.wants'))
+
+
+def check_printing(root, profile):
+    if profile == 'minimal':
+        return None
+    for unit, target in PRINTING_UNITS:
+        if not root.path(f'/usr/lib/systemd/system/{unit}').is_file():
+            continue
+        wants = root.path(f'/etc/systemd/system/{target}') / unit
+        if not (wants.is_symlink() or wants.exists()):
+            return f'{unit} is installed but not enabled'
+    return None
+
+
+OOMD_UNITS = (('systemd-oomd.socket', 'sockets.target.wants'),
+              ('systemd-oomd.service', 'multi-user.target.wants'))
+
+
+def check_oomd(root, profile):
+    if profile == 'minimal':
+        return None
+    for unit, target in OOMD_UNITS:
+        if not root.path(f'/usr/lib/systemd/system/{unit}').is_file():
+            continue
+        wants = root.path(f'/etc/systemd/system/{target}') / unit
+        if not (wants.is_symlink() or wants.exists()):
+            return f'{unit} is installed but not enabled'
     return None
 
 
@@ -703,6 +763,9 @@ def main():
             checks.append(('wallpaper', check_wallpaper(root, args.profile)))
             checks.append(('logos', check_logos(root)))
         checks.append(('network', check_network(root, args.profile)))
+        checks.append(('time', check_time(root)))
+        checks.append(('printing', check_printing(root, args.profile)))
+        checks.append(('oomd', check_oomd(root, args.profile)))
         checks.append(('lid', check_lid(root)))
         checks.append(('touchid', check_touchid(root, args.profile)))
         checks.append(('ssh', check_ssh(root)))
