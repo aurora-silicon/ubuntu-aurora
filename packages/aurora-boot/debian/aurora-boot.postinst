@@ -7,6 +7,21 @@ if [ "$1" = configure ] && [ -f /boot/grub/grub.cfg ] && command -v update-grub 
     update-grub
 fi
 
+# Images built before 20261018.13 applied the presets in full without lines
+# for cups.service, cups-browsed.service, systemd-oomd, ufw, anacron,
+# man-db.timer, and fwupd-refresh.timer, which Ubuntu's packages enable on
+# stock desktops. Turn them on once on those installs where installed.
+if [ "$1" = configure ] && [ -n "$2" ] && dpkg --compare-versions "$2" lt 20261018.13; then
+    for unit in cups.service cups-browsed.service systemd-oomd.socket systemd-oomd.service \
+        ufw.service anacron.service anacron.timer man-db.timer fwupd-refresh.timer; do
+        [ -f "/usr/lib/systemd/system/$unit" ] || continue
+        systemctl --quiet enable "$unit" || true
+        if [ -d /run/systemd/system ]; then
+            systemctl --quiet start "$unit" || true
+        fi
+    done
+fi
+
 #DEBHELPER#
 
 exit 0

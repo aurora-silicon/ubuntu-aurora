@@ -22,6 +22,8 @@ enable plasma-setup.service
 enable gdm.service
 
 # Debian/Ubuntu maintenance jobs.
+enable anacron.service
+enable anacron.timer
 enable apt-daily.timer
 enable apt-daily-upgrade.timer
 enable cron.service
@@ -29,18 +31,24 @@ enable dpkg-db-backup.timer
 enable e2scrub_all.timer
 enable e2scrub_reap.service
 enable fstrim.timer
+enable fwupd-refresh.timer
 enable logrotate.timer
+enable man-db.timer
 enable unattended-upgrades.service
 
 # Ubuntu 26.04 core services: polkit 127 uses socket activation instead of a
 # setuid helper, chrony replaces systemd-timesyncd for NTP, switcheroo-control
 # has no D-Bus activation file (needs to be enabled so GNOME Settings names the
 # Apple Silicon GPU via 60-aurora-gpu-switcheroo.hwdb), and stock Ubuntu
-# Desktop uses AppArmor, snapd, CUPS and Avahi.
+# Desktop uses AppArmor, snapd, systemd-oomd, ufw (inactive until configured),
+# CUPS, cups-browsed, and Avahi.
 enable polkit-agent-helper.socket
 enable chrony.service
 enable switcheroo-control.service
 enable apparmor.service
+enable systemd-oomd.socket
+enable systemd-oomd.service
+enable ufw.service
 enable snapd.socket
 enable snapd.service
 enable snapd.seeded.service
@@ -52,5 +60,7 @@ enable snapd.snap-repair.timer
 enable snapd.system-shutdown.service
 enable cups.path
 enable cups.socket
+enable cups.service
+enable cups-browsed.service
 enable avahi-daemon.socket
 enable avahi-daemon.service
