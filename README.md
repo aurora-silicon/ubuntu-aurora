@@ -2,7 +2,7 @@
 
 Ubuntu 26.04 (`resolute`) packages and images for Aurora Linux on Apple Silicon Macs: derived from [debian-aurora](https://github.com/aurora-silicon/debian-aurora) and mirroring [alarm-aurora](https://github.com/aurora-silicon/alarm-aurora) package for package and image step for step. It produces GNOME (`ubuntu-gnome`, stock Ubuntu Desktop + Aurora stack) and minimal (`ubuntu-minimal`) images (`ubuntu-btrfs-v1` layout) through the same contract as the other Aurora distribution producers for the native [Aurora installer](https://github.com/aurora-silicon/aurora-installer).
 
-The installer offers them as "Aurora, based on Ubuntu 26.04" in Developer mode (merged in [aurora-installer#538](https://github.com/aurora-silicon/aurora-installer/pull/538)).
+> **Not part of Aurora Beta 1.** Aurora, based on Ubuntu 26.04, cannot be installed by users yet. The installer lists it only in Developer mode ([aurora-installer#538](https://github.com/aurora-silicon/aurora-installer/pull/538)), and `aurora-distributions` publishes no Ubuntu catalog, so the installer has no Ubuntu image to offer. To install Aurora today, use Fedora, Arch Linux ARM, Debian, NixOS or Omarchy from the [Aurora installer](https://github.com/aurora-silicon/aurora-installer).
 
 ## Development status
 
@@ -15,9 +15,10 @@ This repository is in active bring-up and not yet published through `aurora-dist
   - [aurora-platform#95](https://github.com/aurora-silicon/aurora-platform/pull/95): `ubuntu-gnome` and `ubuntu-minimal` sealing (`ubuntu-btrfs-v1`) and mount isolation in `images/finalize-image` (included in the current `sources.json` pin).
   - [aurora-installer#538](https://github.com/aurora-silicon/aurora-installer/pull/538): `"Aurora, based on Ubuntu 26.04"` Developer-mode support and payload/catalog tooling.
   - Shared Aurora APT archive signing key (`EC1D8379B48ADD58D5C8A74E52BF31CC0019FCFE`) provisioned in the `testing-signing` environment (`packages/aurora-archive-keyring/keys/aurora-ubuntu-archive.asc`), matching `debian-aurora`.
+- Published for development: signed CI package builds, the signed Testing apt repository (`testing-20261219.10` at `https://aurorasilicon.org/ubuntu-aurora/testing`), and signed `ubuntu-gnome` / `ubuntu-minimal` image builds and installer payloads (19 December 2026 pre-releases).
 - Still needed for official publication:
-  - first signed CI package build, GitHub Pages apt repository publication, and signed `ubuntu-gnome` / `ubuntu-minimal` image builds;
-  - adding `ubuntu-gnome` and `ubuntu-minimal` catalog publication in `aurora-distributions`.
+  - adding `ubuntu-gnome` and `ubuntu-minimal` catalog publication in `aurora-distributions`;
+  - hardware qualification across the fleet.
 - Package parity against `alarm-aurora` is tracked in [docs/alarm-parity.md](docs/alarm-parity.md), with per-group notes in `docs/parity/`.
 
 ## Layout
@@ -87,7 +88,7 @@ sudo AURORA_ARCHIVE_KEY=$PWD/packages/aurora-archive-keyring/keys/development.as
 
 ## The apt repository
 
-Each channel is designed to be served at `https://aurorasilicon.org/ubuntu-aurora/<channel>` from a signed snapshot release (`<channel>-YYYYMMDD.N`), with component `main` (`arm64` and `all`) and its own distribution: `aurora` for Testing and `aurora-<channel>` for Stable and Edge. Channel staging, monotonic `Aurora-Snapshot-Date` checks, and 7-day `Valid-Until` refreshes follow the same contract as `debian-aurora`.
+Each channel is designed to be served at `https://aurorasilicon.org/ubuntu-aurora/<channel>` from a signed snapshot release (`<channel>-YYYYMMDD.N`), with component `main` (`arm64` and `all`) and its own distribution: `aurora` for Testing and `aurora-<channel>` for Stable and Edge. Channel staging, monotonic `Aurora-Snapshot-Date` checks, and 7-day `Valid-Until` refreshes follow the same contract as `debian-aurora`. Only Testing is served today.
 
 ## CI
 
