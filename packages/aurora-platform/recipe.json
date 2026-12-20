@@ -1,11 +1,11 @@
 {
   "source": "aurora-platform",
-  "version": "0.1.13-12",
+  "version": "0.1.13-16",
   "kind": "upstream",
   "upstream": {
     "pin": "aurora-firstboot"
   },
-  "changes": "Pass --no-stop-on-upgrade to dh_installsystemd --no-start so upgrades do not emit deb-systemd-invoke stop in preinst and leave aurora-initrd-keymap.path stopped until reboot.\nRefuse first-boot conversion when duplicate partition identifiers make the target ambiguous. Update aurora-platform to 59838f810c2b.",
+  "changes": "Update aurora-platform to 661f308941e2. Rebuild the initrd for the install IDs after the greeter starts instead of before it (aurora-platform#129).",
   "alarm": [
     "aurora-firstboot",
     "aurora-power-budget",
