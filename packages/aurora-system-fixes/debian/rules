@@ -26,6 +26,11 @@ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	grep -qx 'DefaultTimeoutStopSec=10s' 90-aurora-user-shutdown-timeouts.conf
 	grep -qx 'DefaultTimeoutAbortSec=5s' 90-aurora-user-shutdown-timeouts.conf
 	grep -qx 'ManagerEnvironment=SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST=50' 90-aurora-mount-ratelimit.conf
+	grep -qx 'After=time-sync.target' fwupd-refresh-time-sync.conf
+	grep -qx 'StartLimitIntervalSec=600' fwupd-refresh-time-sync.conf
+	grep -qx 'StartLimitBurst=3' fwupd-refresh-time-sync.conf
+	grep -qx 'Restart=on-failure' fwupd-refresh-time-sync.conf
+	grep -qx 'RestartSec=15s' fwupd-refresh-time-sync.conf
 endif
 
 # Paths as in alarm-aurora (merged /usr), with Debian's nm-dispatcher and
@@ -61,6 +66,7 @@ override_dh_auto_install:
 	install -Dm644 99-aurora-mthp-2m.conf $(PKG)/usr/lib/tmpfiles.d/99-aurora-mthp-2m.conf
 	install -Dm644 binfmt-eager-mount.conf $(SYSTEMD)/system/systemd-binfmt.service.d/50-aurora-eager-mount.conf
 	install -Dm644 rsyslog-ordering.conf $(SYSTEMD)/system/rsyslog.service.d/50-aurora-ordering.conf
+	install -Dm644 fwupd-refresh-time-sync.conf $(SYSTEMD)/system/fwupd-refresh.service.d/50-aurora-time-sync.conf
 
 # alarm-aurora's package neither starts the unit on installation nor stops it
 # on upgrade; it applies from the next boot.
