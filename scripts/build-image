@@ -177,6 +177,7 @@ case $desktop in
       plymouth-theme-aurora gamemode aurora-gamemode sddm-);;
   gnome) recommends=--install-recommends
     packages+=(ubuntu-desktop-minimal iio-sensor-proxy gnome-extensions-app firefox gnome-backgrounds fwupd
+      aurora-gnome-topbar
       plymouth plymouth-theme-aurora gamemode aurora-gamemode
       os-prober- cloud-init- kdump-tools-
       ubuntu-insights- ubuntu-report- whoopsie-);;

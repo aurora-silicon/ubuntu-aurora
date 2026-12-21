@@ -1,0 +1,8 @@
+{
+  "source": "aurora-gnome-topbar",
+  "version": "3",
+  "kind": "native",
+  "changes": "Depend on gir1.2-gudev-1.0. The extension imports GUdev and did not load without it, on the desktop or the login screen.",
+  "alarm": ["aurora-gnome-topbar"],
+  "notes": "Extension files match fedora-aurora 44-89. Ubuntu's GDM runs as gdm, not Debian-gdm; its dconf directory and /var/lib/gdm3 are the same as Debian's."
+}

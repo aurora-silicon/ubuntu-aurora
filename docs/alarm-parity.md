@@ -37,11 +37,10 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | --- | --- | --- | --- | --- |
 | alsa-ucm-conf-aurora | alsa-ucm-conf-aurora | upstream | 10.aurora2-8 | built |
 | aurora-audio | aurora-audio | upstream | 4.1.aurora2-10 | built |
-| speakerguardd | speakerguardd | upstream | 0.1.12-1 | built, not installed (replaced by speakerguardd v2) |
 | speakerguardd-v2 | speakerguardd-v2 | upstream | 1.0.0~alpha.2-8 | built |
 | aurora-speaker-upgrade | aurora-speaker-upgrade | upstream | 0.1-11 | built |
-| speakersafetyd | speakersafetyd | rebuild (Debian 3.0.0) | 3.0.0-1+aurora1 | built, not installed (replaced by speakerguardd v2) |
-| speakersafetyd-aurora-profiles | speakersafetyd-aurora-profiles | native | 1.2 | built, not installed (replaced by speakerguardd v2) |
+| (asahi-alarm's speakersafetyd) | speakersafetyd | rebuild (Debian 3.0.0) | for the user opt-out only (`aurora-speaker-stack select speakersafetyd`) |
+| aurora-audio-legacy-speakers | aurora-audio-legacy-speakers | upstream | for the user opt-out only |
 | alsa-utils-aurora | alsa-utils | rebuild (Ubuntu) | 1.2.15.2-1ubuntu1+aurora1 | built |
 | pipewire | pipewire | rebuild (Debian) | 1.6.9-2+aurora3 | built |
 | wireplumber | wireplumber | rebuild (Debian) | 0.5.19-1+aurora1 | built (Ubuntu ships 0.5.13; `aurora-audio` needs >= 0.5.16) |
@@ -62,6 +61,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | iio-sensor-proxy-aurora | iio-sensor-proxy | rebuild (Ubuntu) | 3.8-1+aurora1 | built |
 | plymouth | plymouth | rebuild (Ubuntu) | 24.004.60+git20250831.4a3c171d-0ubuntu8+aurora1 | built |
 | plymouth-theme-aurora | plymouth-theme-aurora | native | 2 | built |
+| aurora-gnome-topbar | aurora-gnome-topbar | native | 3 | built |
 | aurora-logos | aurora-logos | native | 2 | built |
 | power-profiles-daemon | power-profiles-daemon | rebuild (Ubuntu) | 0.30-2+aurora2 | built |
 | upower-aurora | upower | rebuild (Debian) | 1.91.5-1+aurora1 | built |
