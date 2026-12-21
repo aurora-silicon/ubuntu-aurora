@@ -55,7 +55,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 
 | alarm-aurora | Ubuntu recipe | Kind | Version | Status |
 | --- | --- | --- | --- | --- |
-| mutter-aurora | mutter | rebuild (Ubuntu) | 50.1-0ubuntu2.5+aurora1 | built |
+| mutter-aurora | mutter | rebuild (Ubuntu) | 50.1-0ubuntu2.5+aurora2 | built |
 | gnome-settings-daemon-aurora | gnome-settings-daemon | rebuild (Ubuntu) | 50.0-1ubuntu1+aurora1 | built |
 | gnome-control-center-aurora | gnome-control-center | rebuild (Ubuntu) | 1:50.3-0ubuntu0.2+aurora1 | built |
 | iio-sensor-proxy-aurora | iio-sensor-proxy | rebuild (Ubuntu) | 3.8-1+aurora1 | built |
