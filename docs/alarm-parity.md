@@ -61,7 +61,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | iio-sensor-proxy-aurora | iio-sensor-proxy | rebuild (Ubuntu) | 3.8-1+aurora1 | built |
 | plymouth | plymouth | rebuild (Ubuntu) | 24.004.60+git20250831.4a3c171d-0ubuntu8+aurora1 | built |
 | plymouth-theme-aurora | plymouth-theme-aurora | native | 2 | built |
-| aurora-gnome-topbar | aurora-gnome-topbar | native | 3 | built |
+| aurora-gnome-topbar | aurora-gnome-topbar | native | 4 | built |
 | aurora-logos | aurora-logos | native | 2 | built |
 | power-profiles-daemon | power-profiles-daemon | rebuild (Ubuntu) | 0.30-2+aurora2 | built |
 | upower-aurora | upower | rebuild (Debian) | 1.91.5-1+aurora1 | built |

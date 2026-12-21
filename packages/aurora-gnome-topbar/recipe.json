@@ -1,8 +1,8 @@
 {
   "source": "aurora-gnome-topbar",
-  "version": "3",
+  "version": "4",
   "kind": "native",
-  "changes": "Depend on gir1.2-gudev-1.0. The extension imports GUdev and did not load without it, on the desktop or the login screen.",
+  "changes": "Load the extension in GNOME Initial Setup too, the first screen of a new install, so its top bar keeps clear of the notch and the rounded corners.",
   "alarm": ["aurora-gnome-topbar"],
-  "notes": "Extension files match fedora-aurora 44-89. Ubuntu's GDM runs as gdm, not Debian-gdm; its dconf directory and /var/lib/gdm3 are the same as Debian's."
+  "notes": "Extension files match fedora-aurora 44-92. Ubuntu's GDM runs as gdm, not Debian-gdm; its dconf directory and /var/lib/gdm3 are the same as Debian's."
 }
