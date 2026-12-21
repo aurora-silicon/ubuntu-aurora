@@ -143,6 +143,15 @@ assert stat.S_ISREG(os.lstat(pipe).st_mode) and pipe.read_bytes() == b'data'
             "['a', 'b']",
         )
 
+    def test_gudev_binding_is_a_dependency(self):
+        # Ubuntu 26.04's gnome-shell does not pull in the GUdev typelib, and a
+        # missing gi:// import stops the whole extension from loading.
+        extension = (PKG / 'aurora-topbar-extension.js').read_text(encoding='utf-8')
+        self.assertIn("'gi://GUdev'", extension)
+        control = (PKG / 'debian' / 'control').read_text(encoding='utf-8')
+        depends = control.split('\nPackage: aurora-gnome-topbar\n', 1)[1].split('\nDepends: ', 1)[1].split('\n', 1)[0]
+        self.assertIn('gir1.2-gudev-1.0', depends.split(', '))
+
     def test_deb_scripts_shell_syntax(self):
         for script in ('aurora-gnome-topbar.postinst', 'aurora-gnome-topbar.postrm'):
             res = subprocess.run(['sh', '-n', str(PKG / 'debian' / script)], check=False)
