@@ -12,7 +12,7 @@ default paths, so this file only changes what differs from Fedora:
 - GRUB boots with the device tree U-Boot hands it, so there is no /boot/dtb
   link or /boot/dtb-<release> copy to keep (as on Arch);
 - apt removes packages, so the refusal names `apt remove`;
-- GRUB boots the newest Aurora kernel (*-aurora) first even when a kernel
+- GRUB boots the newest Aurora kernel (*-aurora<N> or *-aurora) first even when a kernel
   of another flavour, such as an Asahi kernel kept for recovery after an
   upgrade from Asahi Debian or Ubuntu, has a higher version
   (/etc/default/grub.d/49-aurora-kernel-first.cfg sets GRUB_TOP_LEVEL), so
@@ -44,10 +44,14 @@ class DebianUpdate(bootchain.Update):
 
     def boot_menu(self, images):
         menu = super().boot_menu(images)
-        aurora = [entry for entry in menu if entry[1].endswith('-aurora')]
-        if aurora and menu[0] is not aurora[0]:
-            menu.remove(aurora[0])
-            menu.insert(0, aurora[0])
+        aurora = {entry[1]: entry for entry in menu if re.search(r'-aurora[0-9]*$', entry[1])}
+        if aurora:
+            # The drop-in's own order: grub_vercmp puts 7.3.0-10-aurora after 7.3.0-aurora1.
+            newest = aurora[subprocess.run(['sort', '-V'], input='\n'.join(aurora), check=True, text=True,
+                                           stdout=subprocess.PIPE, env={**os.environ, 'LC_ALL': 'C'}
+                                           ).stdout.splitlines()[-1]]
+            menu.remove(newest)
+            menu.insert(0, newest)
         return menu
 
     def plan(self):
