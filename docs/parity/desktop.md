@@ -122,7 +122,7 @@ only concerns touchscreens, so it is not carried here.
 
 Ubuntu 26.04's mutter 50.1 also carries fedora-aurora's external-monitor VRR
 patch (`0011`, keep VRR as the user set it and hold an external desktop at the
-mode's highest rate). It applies with line offsets only. It exports one new
+mode's highest rate). Its context is regenerated from Ubuntu's tree, since dpkg-source applies with fuzz 0. It exports one new
 symbol, `clutter_frame_clock_set_hold_max_refresh_rate`, so `packaging.patch`
 adds it to `debian/libmutter-18-0.symbols` for `DPKG_GENSYMBOLS_CHECK_LEVEL = 4`.
 
