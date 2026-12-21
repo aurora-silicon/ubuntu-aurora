@@ -81,6 +81,21 @@ class AuraStage1Tests(unittest.TestCase):
             bad = subprocess.run(['sha256sum', '-c', '-'], input=manifest, text=True, capture_output=True)
             self.assertNotEqual(bad.returncode, 0)
 
+    def test_aura_requires_uboot_with_mtp_live_handoff(self):
+        control = (ROOT / 'packages/aura/debian/control').read_text()
+        depends_lines = []
+        in_depends = False
+        for line in control.splitlines():
+            if line.startswith('Depends:'):
+                in_depends = True
+                depends_lines.append(line.split(':', 1)[1].strip())
+            elif in_depends and line[:1] in (' ', '\t'):
+                depends_lines.append(line.strip())
+            elif in_depends:
+                break
+        deps = [d.strip() for d in ' '.join(depends_lines).split(',') if d.strip()]
+        self.assertIn('uboot-aurora (>= 2026.07.aurora16-1)', deps)
+
 
 if __name__ == '__main__':
     unittest.main()
