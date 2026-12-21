@@ -31,7 +31,7 @@ The build follows `alarm-aurora` and `debian-aurora`'s `scripts/build-image` ste
 
 ### Packages and desktop (`ubuntu-gnome`)
 
-- `ubuntu-gnome` installs stock Ubuntu Desktop (`ubuntu-desktop-minimal`) with recommendations, plus `iio-sensor-proxy`, native `.deb` `firefox` (built from Debian unstable, avoiding the Snap transition), `gnome-backgrounds`, `plymouth`, `plymouth-theme-aurora`, `gamemode`, and `aurora-gamemode`.
+- `ubuntu-gnome` installs stock Ubuntu Desktop (`ubuntu-desktop-minimal`) with recommendations, plus `iio-sensor-proxy`, native `.deb` `firefox` (built from Debian unstable, avoiding the Snap transition), `gnome-backgrounds`, `aurora-gnome-topbar` (keeps the top bar clear of the camera cutout and the rounded corners), `plymouth`, `plymouth-theme-aurora`, `gamemode`, and `aurora-gamemode`.
 - Explicit exclusions in `ubuntu-gnome`: `os-prober-`, `cloud-init-`, `kdump-tools-`, `ubuntu-insights-`, `ubuntu-report-`, and `whoopsie-` (telemetry/crash-upload daemons and cloud/kdump tools not suited for Apple Silicon Mac installs; `ubuntu-insights` user units also fail on login).
 - Ubuntu's `linux-firmware` already bundles the Realtek, MediaTek, Atheros, and AMD/Intel/NVIDIA GPU firmware that `debian-aurora` installs via separate `firmware-*` packages.
 - `grub-efi-arm64-bin` and `grub2-common` are installed instead of `grub-efi-arm64` so package upgrades do not reinstall an unhardened GRUB core.
