@@ -94,7 +94,7 @@ class AuraStage1Tests(unittest.TestCase):
             elif in_depends:
                 break
         deps = [d.strip() for d in ' '.join(depends_lines).split(',') if d.strip()]
-        self.assertIn('uboot-aurora (>= 2026.07.aurora15)', deps)
+        self.assertIn('uboot-aurora (>= 2026.07.aurora16-1)', deps)
 
 
 if __name__ == '__main__':
