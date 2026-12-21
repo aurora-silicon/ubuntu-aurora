@@ -88,9 +88,22 @@ class DebianLayout(unittest.TestCase):
         self.apply()
         self.assertTrue(self.target.read_bytes().startswith(b'AURA' + blob))
 
+    def test_a_release_wins_over_its_release_candidates(self):
+        self.kernel('7.3.0-aurora10', 4)
+        self.kernel('7.4.0-rc2-aurora1', 5)
+        candidate = self.kernel('7.4.0-rc10-aurora1', 6).read_bytes()
+        self.apply()
+        self.assertTrue(self.target.read_bytes().startswith(b'AURA' + candidate))
+        release = self.kernel('7.4.0-aurora1', 7).read_bytes()
+        self.apply()
+        self.assertTrue(self.target.read_bytes().startswith(b'AURA' + release))
+
     def test_dropin_picks_the_kernel_stage2_picks(self):
         names = ['7.3.8+deb14-asahi', '7.3.0-10-aurora', '7.3.0-aurora2', '7.3.0-aurora10', '7.3.0-aurora11.old']
-        for present, wanted in ((names, '7.3.0-aurora10'), (names[:2], '7.3.0-10-aurora'), (names[:1], None)):
+        candidates = ['7.4.0-rc2-aurora1', '7.4.0-rc10-aurora1']
+        for present, wanted in ((names, '7.3.0-aurora10'), (names[:2], '7.3.0-10-aurora'), (names[:1], None),
+                                (names + candidates, '7.4.0-rc10-aurora1'),
+                                (names + candidates + ['7.4.0-aurora1'], '7.4.0-aurora1')):
             with tempfile.TemporaryDirectory() as directory:
                 for name in present:
                     (Path(directory) / f'vmlinuz-{name}').touch()

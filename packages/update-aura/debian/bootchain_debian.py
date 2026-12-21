@@ -36,6 +36,17 @@ Refused = bootchain.Refused
 _DNF = re.compile(r"`sudo dnf remove ((?:'[^']*'(?: |(?=`)))+)`")
 
 
+def _newest_aurora(names):
+    """The kernel the drop-in promotes: the last one in its `sort -V`.
+
+    `~` sorts before everything, so 7.5.0-rc1-aurora1 is older than 7.5.0-aurora1.
+    """
+    keys = {name.replace('-rc', '~rc', 1): name for name in names}
+    return keys[subprocess.run(['sort', '-V'], input='\n'.join(keys), check=True, text=True,
+                               stdout=subprocess.PIPE, env={**os.environ, 'LC_ALL': 'C'}
+                               ).stdout.splitlines()[-1]]
+
+
 class DebianUpdate(bootchain.Update):
     def __init__(self, root=Path('/'), env=None, allow_downgrade=False):
         super().__init__(root, env, allow_downgrade)
@@ -47,9 +58,7 @@ class DebianUpdate(bootchain.Update):
         aurora = {entry[1]: entry for entry in menu if re.search(r'-aurora[0-9]*$', entry[1])}
         if aurora:
             # The drop-in's own order: grub_vercmp puts 7.3.0-10-aurora after 7.3.0-aurora1.
-            newest = aurora[subprocess.run(['sort', '-V'], input='\n'.join(aurora), check=True, text=True,
-                                           stdout=subprocess.PIPE, env={**os.environ, 'LC_ALL': 'C'}
-                                           ).stdout.splitlines()[-1]]
+            newest = aurora[_newest_aurora(aurora)]
             menu.remove(newest)
             menu.insert(0, newest)
         return menu
