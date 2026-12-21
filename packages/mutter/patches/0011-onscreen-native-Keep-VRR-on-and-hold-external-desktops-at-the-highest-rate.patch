@@ -21,9 +21,18 @@ a built-in panel still follows its content.
 
 Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
 ---
+ clutter/clutter/clutter-frame-clock.c           |  17 ++-
+ clutter/clutter/clutter-frame-clock.h           |   4 +
+ src/backends/native/meta-onscreen-native.c      | 135 ++++++++++++++++++++----
+ src/backends/native/meta-onscreen-native.h      |   2 +
+ src/backends/native/meta-renderer-view-native.c |  16 +++
+ 5 files changed, 153 insertions(+), 21 deletions(-)
+
+diff --git a/clutter/clutter/clutter-frame-clock.c b/clutter/clutter/clutter-frame-clock.c
+index 895b46d..9647262 100644
 --- a/clutter/clutter/clutter-frame-clock.c
 +++ b/clutter/clutter/clutter-frame-clock.c
-@@ -160,6 +160,8 @@
+@@ -160,6 +160,8 @@ struct _ClutterFrameClock
    int64_t missed_frame_report_time_us;
  
    int64_t deadline_evasion_us;
@@ -32,7 +41,7 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
    int64_t fullscreen_update_time_us;
  
    char *output_name;
-@@ -1042,7 +1044,8 @@
+@@ -995,7 +997,8 @@ calculate_next_update_time_us (ClutterFrameClock *frame_clock,
      }
    else
      {
@@ -40,9 +49,9 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
 +      if (!frame_clock->hold_max_refresh_rate &&
 +          next_presentation_time_us - max_update_time_estimate_us < now_us)
          {
-           int64_t min_update_time_estimate_us =
-             (int64_t) (refresh_interval_us * SYNC_DELAY_FALLBACK_FRACTION);
-@@ -2047,6 +2050,18 @@
+           while (next_presentation_time_us < now_us)
+             next_presentation_time_us += refresh_interval_us;
+@@ -1990,6 +1993,18 @@ clutter_frame_clock_class_init (ClutterFrameClockClass *klass)
                    0);
  }
  
@@ -61,22 +70,26 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
  void
  clutter_frame_clock_set_deadline_evasion (ClutterFrameClock *frame_clock,
                                            int64_t            deadline_evasion_us)
+diff --git a/clutter/clutter/clutter-frame-clock.h b/clutter/clutter/clutter-frame-clock.h
+index 4dc89e3..a4b7d20 100644
 --- a/clutter/clutter/clutter-frame-clock.h
 +++ b/clutter/clutter/clutter-frame-clock.h
-@@ -134,6 +134,10 @@
+@@ -133,6 +133,10 @@ void clutter_frame_clock_record_flip_time (ClutterFrameClock *frame_clock,
+ 
  GString * clutter_frame_clock_get_max_render_time_debug_info (ClutterFrameClock *frame_clock);
  
- CLUTTER_EXPORT
++CLUTTER_EXPORT
 +void clutter_frame_clock_set_hold_max_refresh_rate (ClutterFrameClock *frame_clock,
 +                                                    gboolean           hold);
 +
-+CLUTTER_EXPORT
+ CLUTTER_EXPORT
  void clutter_frame_clock_set_deadline_evasion (ClutterFrameClock *frame_clock,
                                                 int64_t            deadline_evasion_us);
- 
+diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
+index 6f576dc..20d6ad3 100644
 --- a/src/backends/native/meta-onscreen-native.c
 +++ b/src/backends/native/meta-onscreen-native.c
-@@ -151,7 +151,8 @@
+@@ -151,7 +151,8 @@ struct _MetaOnscreenNative
    gboolean needs_flush;
  
    gboolean vrr_allowed;
@@ -86,7 +99,7 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
  
    MetaRendererView *view;
  
-@@ -489,6 +490,8 @@
+@@ -488,6 +489,8 @@ page_flip_feedback_flipped (MetaKmsCrtc  *kms_crtc,
                              gpointer      user_data)
  {
    MetaRendererView *view = user_data;
@@ -95,7 +108,7 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
    struct timeval page_flip_time;
    MetaKmsDevice *kms_device;
    int64_t presentation_time_us;
-@@ -518,6 +521,18 @@
+@@ -517,6 +520,18 @@ page_flip_feedback_flipped (MetaKmsCrtc  *kms_crtc,
                                presentation_time_us,
                                flags,
                                sequence);
@@ -114,7 +127,7 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
  }
  
  static void
-@@ -2092,7 +2107,12 @@
+@@ -2084,7 +2099,12 @@ maybe_post_next_frame (CoglOnscreen *onscreen)
    if (sync_fd >= 0)
      meta_kms_update_set_sync_fd (kms_update, g_steal_fd (&sync_fd));
  
@@ -128,7 +141,7 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
      {
        meta_kms_update_set_target_presentation_time (kms_update,
                                                      frame->expected_presentation_time_us);
-@@ -2296,6 +2316,12 @@
+@@ -2278,6 +2298,12 @@ meta_onscreen_native_allow_vrr (MetaOnscreenNative *onscreen_native,
    onscreen_native->vrr_allowed = allowed;
  }
  
@@ -141,7 +154,7 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
  static void
  maybe_update_vrr (MetaOnscreenNative *onscreen_native,
                    ClutterFrame       *frame)
-@@ -2311,31 +2337,35 @@
+@@ -2293,31 +2319,35 @@ maybe_update_vrr (MetaOnscreenNative *onscreen_native,
      clutter_stage_view_get_frame_clock (stage_view);
    ClutterFrameClockMode frame_clock_mode;
    MetaKmsUpdate *kms_update;
@@ -169,22 +182,20 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
 -    {
 -      const MetaOutputInfo *output_info =
 -        meta_output_get_info (onscreen_native->output);
--
--      vrr_enabled = onscreen_native->vrr_allowed ||
--                    meta_output_info_is_builtin (output_info);
--    }
--
--  if (vrr_enabled != onscreen_native->vrr_enabled)
 +  vrr_enabled = meta_output_is_vrr_enabled (onscreen_native->output);
 +  variable_frame_clock =
 +    vrr_enabled &&
 +    (onscreen_native->vrr_allowed ||
 +     meta_output_info_is_builtin (meta_output_get_info (onscreen_native->output)));
-+
+ 
+-      vrr_enabled = onscreen_native->vrr_allowed ||
+-                    meta_output_info_is_builtin (output_info);
+-    }
 +  onscreen_native->hold_max_refresh_rate = vrr_enabled && !variable_frame_clock;
 +  clutter_frame_clock_set_hold_max_refresh_rate (frame_clock,
 +                                                 onscreen_native->hold_max_refresh_rate);
-+
+ 
+-  if (vrr_enabled != onscreen_native->vrr_enabled)
 +  frame_clock_mode = variable_frame_clock ? CLUTTER_FRAME_CLOCK_MODE_VARIABLE :
 +                                            CLUTTER_FRAME_CLOCK_MODE_FIXED;
 +  if (variable_frame_clock != onscreen_native->variable_frame_clock)
@@ -197,7 +208,7 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
      }
  
    if (crtc_state->vrr.supported &&
-@@ -2470,6 +2500,63 @@
+@@ -2437,6 +2467,63 @@ static const MetaKmsResultListenerVtable finish_frame_result_listener_vtable = {
    .feedback = finish_frame_result_feedback,
  };
  
@@ -261,7 +272,7 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
  void
  meta_onscreen_native_finish_frame (CoglOnscreen *onscreen,
                                     ClutterFrame *frame)
-@@ -2484,6 +2571,14 @@
+@@ -2451,6 +2538,14 @@ meta_onscreen_native_finish_frame (CoglOnscreen *onscreen,
    onscreen_native->needs_flush |= meta_kms_device_handle_flush (kms_device,
                                                                  kms_crtc);
  
@@ -276,9 +287,11 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
    if (!meta_frame_native_has_kms_update (frame_native))
      {
        if (!onscreen_native->needs_flush ||
+diff --git a/src/backends/native/meta-onscreen-native.h b/src/backends/native/meta-onscreen-native.h
+index 7c5f87e..91b99c8 100644
 --- a/src/backends/native/meta-onscreen-native.h
 +++ b/src/backends/native/meta-onscreen-native.h
-@@ -68,5 +68,7 @@
+@@ -66,5 +66,7 @@ void meta_onscreen_native_invalidate (MetaOnscreenNative *onscreen_native);
  
  void meta_onscreen_native_detach (MetaOnscreenNative *onscreen_native);
  
@@ -286,6 +299,8 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
 +
  void meta_onscreen_native_allow_vrr (MetaOnscreenNative *onscreen_native,
                                       gboolean            allowed);
+diff --git a/src/backends/native/meta-renderer-view-native.c b/src/backends/native/meta-renderer-view-native.c
+index 5699f9a..620dcff 100644
 --- a/src/backends/native/meta-renderer-view-native.c
 +++ b/src/backends/native/meta-renderer-view-native.c
 @@ -26,6 +26,15 @@
@@ -304,7 +319,7 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
  
  struct _MetaRendererViewNative
  {
-@@ -42,6 +51,7 @@
+@@ -42,6 +51,7 @@ update_frame_clock_deadline_evasion (MetaRendererView *renderer_view)
    ClutterFrameClock *frame_clock;
    MetaCrtc *crtc;
    MetaCrtcNative *crtc_native;
@@ -312,7 +327,7 @@ Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
    int64_t deadline_evasion_us;
  
    frame_clock = clutter_stage_view_get_frame_clock (stage_view);
-@@ -49,6 +59,12 @@
+@@ -49,6 +59,12 @@ update_frame_clock_deadline_evasion (MetaRendererView *renderer_view)
    crtc_native = META_CRTC_NATIVE (crtc);
  
    deadline_evasion_us = meta_crtc_native_get_deadline_evasion (crtc_native);
