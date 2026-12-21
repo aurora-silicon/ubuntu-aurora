@@ -2,7 +2,7 @@
 
 | alarm-aurora | Ubuntu recipe → binaries | Kind | Version |
 | --- | --- | --- | --- |
-| linux-aurora, linux-aurora-headers, aurora-userpages | linux-aurora → `linux-image-7.3.0-10-aurora`, `linux-headers-7.3.0-10-aurora`, `linux-image-aurora`, `linux-headers-aurora`, `aurora-userpages` | upstream (`kernel-aurora` pin) | 7.3.0-21 |
+| linux-aurora, linux-aurora-headers, aurora-userpages | linux-aurora → `linux-image-<release>`, `linux-headers-<release>`, `linux-image-aurora`, `linux-headers-aurora`, `aurora-userpages` | upstream (`kernel-aurora` pin) | 7.3.0-21 |
 | aura | aura | upstream (`aura` pin) | 1.0.0~b23-1 |
 | uboot-aurora | uboot-aurora | upstream (`uboot-aurora` pin) | 2026.07.aurora15-2 |
 | update-aura | update-aura, asahi-scripts (transitional) | upstream (`asahi-alarm` tag `20261023`) | 20261023-12 |
@@ -15,7 +15,7 @@
 
 ## Deviations from `alarm-aurora`, and why
 
-- **Kernel packaging.** Debian/Ubuntu conventions instead of Arch's single in-place package: versioned `linux-image-<release>`/`linux-headers-<release>` with `linux-image-aurora`/`linux-headers-aurora` meta packages, so upgrades install the new kernel beside the running one. Ubuntu 26.04 builds it with LLVM 22 (`clang-22`), Rust `1.99.0`, and the kernel's private bindgen, folds `apfs.ko`, then validates `arch/arm64/configs/asahi.config`, CTXR, Rust, and required desktop options. Maintainer scripts run `/etc/kernel/{preinst,postinst,prerm,postrm}.d`, driving `dracut`, `update-grub`, `update-aura`, and `aurora-secboot`. Headers carry host tools and build natively (`<!cross>`).
+- **Kernel packaging.** Debian/Ubuntu conventions instead of Arch's single in-place package: versioned `linux-image-<release>`/`linux-headers-<release>` with `linux-image-aurora`/`linux-headers-aurora` meta packages, so upgrades install the new kernel beside the running one. The release is that of the shared build, for example `7.3.0-aurora1`. aurora-silicon/linux compiles the kernel once for every distribution (`kernel-dist.yml`); `debian/required-config` lists the options this distribution relies on. `linux-image-aurora` adds `security=apparmor`, because the shared kernel starts SELinux when nothing selects a module. Maintainer scripts run `/etc/kernel/{preinst,postinst,prerm,postrm}.d`, driving `dracut`, `update-grub`, `update-aura`, and `aurora-secboot`. Headers carry host tools and build natively (`<!cross>`).
 - **Stage 2 updater.** `bootchain.py` + `bootchain_debian.py` triggered by `/etc/kernel/postinst.d/zz-aurora-update-aura` and dpkg trigger on `/usr/lib/aurora-boot` (with legacy `/usr/lib/asahi-boot`). Arms a Stage 2 trial on installed systems (`aurora-stage2-commit.service` commits after unlock) and leaves Stage 2 to the image builder when no device tree is present.
 - **Initrd.** `dracut` (`91kernel-modules-aurora`, `99aurora-firmware`, `98aurora-peripherals`, `91aurora-usb4`, `91aurora-early-kms`, `91aurora-display`, `97aurora-root`), omitting `busybox` so util-linux `lsblk` and full `awk` remain available to `aurora-initrd-root`.
 - **GRUB.** `grub-efi-arm64-bin` and `grub2-common` only (`grub-efi-arm64` would overwrite the hardened core image on updates). `aurora-boot` diverts `update-grub` so `aurora-harden-grub --flavor arch` runs on every GRUB regeneration, and sets `GRUB_DISABLE_OS_PROBER=true`.
