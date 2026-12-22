@@ -1,4 +1,4 @@
-"""Verify aurora-proton's packaging contracts and helpers."""
+"""Verify aurora-proton and aurora-steam-native packaging contracts and helpers."""
 import fcntl
 import hashlib
 import importlib.util
@@ -18,6 +18,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 PROTON_DIR = ROOT / 'packages/aurora-proton'
+STEAM_DIR = ROOT / 'packages/aurora-steam-native'
 
 
 def load_module(name, path):
@@ -156,6 +157,9 @@ class AuroraProtonRecipeTests(unittest.TestCase):
             py_compile.compile(str(path), doraise=True)
         for path in sorted((PROTON_DIR / 'debian').glob('*.sh')):
             subprocess.run(['bash', '-n', str(path)], check=True)
+        for path in sorted((STEAM_DIR / 'debian').glob('*.py')):
+            py_compile.compile(str(path), doraise=True)
+        subprocess.run(['bash', '-n', str(STEAM_DIR / 'debian/proton-env')], check=True)
 
     def test_fetch_inputs_validation_and_cache_reuse(self):
         fetch = load_module('aurora_proton_fetch_inputs', PROTON_DIR / 'debian/fetch-inputs.py')
@@ -326,6 +330,49 @@ class AuroraProtonRecipeTests(unittest.TestCase):
             legacy = prepare_proton.prepare(source_dir, base / 'rollback', cache_dir, offline=ge_archive)
             self.assertEqual((legacy / 'files/lib/wine/aarch64-unix/ntdll.so').read_bytes(), b'new-ntdll')
             self.assertEqual((legacy / 'files/lib/wine/aarch64-windows/ntdll.dll').read_bytes(), b'orig-pe')
+
+
+class AuroraSteamNativeWiringTests(unittest.TestCase):
+    def test_remote_play_is_in_the_arm64_launcher(self):
+        control = (STEAM_DIR / 'debian/control').read_text()
+        source, native, wrapper = control.strip().split('\n\n')
+        for dep in ('libavcodec-dev', 'libavutil-dev', 'libva-dev', 'libgbm-dev', 'pkgconf'):
+            self.assertIn(dep, source)
+        self.assertIn('Architecture: arm64', native)
+        self.assertIn('${shlibs:Depends}', native)
+        self.assertIn('Architecture: all', wrapper)
+        rules = (STEAM_DIR / 'debian/rules').read_text()
+        self.assertIn('$(MAKE) -C remote-play check', rules)
+        self.assertIn('DESTDIR=$(CURDIR)/debian/aurora-steam-native libexecdir=$(LIB)/libexec', rules)
+
+    def test_steam_native_wires_proton_and_tools(self):
+        control = (STEAM_DIR / 'debian/control').read_text()
+        self.assertIn('aurora-proton', control)
+        self.assertIn('libopenal1', control)
+        self.assertIn('util-linux', control)
+
+        rules = (STEAM_DIR / 'debian/rules').read_text()
+        for expected in (
+            'bin/aurora-fex-vk',
+            'bin/aurora-core-pin',
+            'libexec/aurora-core-pinner',
+            'prepare-proton',
+            'proton-env',
+            'aurora-play.aurora',
+            'test-aurora-core-pinner.py',
+            'test-aurora-fex-vk.py',
+            'test-steam-default-proton.py',
+            'debian/test-play.py',
+            'debian/test-installer.py',
+        ):
+            self.assertIn(expected, rules)
+
+        steam_in = (STEAM_DIR / 'debian/steam.in').read_text()
+        self.assertIn('source "$lib/proton-env"', steam_in)
+        self.assertIn('AURORA_SYSTEM_LAUNCHERS=1', steam_in)
+
+        play_in = (STEAM_DIR / 'debian/aurora-play.in').read_text()
+        self.assertIn('source "$lib/proton-env"', play_in)
 
 
 if __name__ == '__main__':

@@ -1,11 +1,11 @@
 {
   "source": "aurora-steam-native",
-  "version": "1:0+git202612132157.5f0eff14ef8-1",
+  "version": "1:0+git202612220152.7bec4f582d9-1",
   "kind": "upstream",
   "upstream": {
     "pin": "aurora-steam-native"
   },
-  "changes": "aurora-steam-native at 9054e3a1984: Valve's native ARM64 Steam client, installed per user from Valve's CDN on the first start and run in a 4 KiB page process tree, and Aurora Play.\nsteam: Aurora's `steam` launcher, which registers the processes Steam tracks for a game with GameMode.",
+  "changes": "Prepare Aurora Proton on the first start and use it for Windows games unless another tool is chosen in Steam (7bec4f582d9).\nShip Remote Play decoding on Apple AVD and Vulkan shader pre-caching for Borealis.\nAdd aurora-fex-vk and aurora-core-pin.\nLink the x86 Steam SDK directories before each start, for native x86 games.\nStart host programs such as xdg-open without the client's libraries.\nGive Steam the caller's umask and cut its console log to 8 MiB at each start.",
   "alarm": [
     "aurora-steam-native",
     "steam"
