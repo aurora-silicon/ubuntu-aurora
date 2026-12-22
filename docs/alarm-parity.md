@@ -96,7 +96,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 
 | alarm-aurora | Ubuntu recipe | Kind | Version | Status |
 | --- | --- | --- | --- | --- |
-| networkmanager-aurora | network-manager | rebuild (Ubuntu) | 1.54.3-2ubuntu3.1+aurora1 | built |
+| networkmanager-aurora | network-manager | rebuild (Ubuntu) | 1.54.3-2ubuntu3.2+aurora1 | built |
 | iwd-aurora | iwd | rebuild (Ubuntu) | 3.10-1ubuntu1+aurora1 | built |
 | udisks2 | udisks2 | rebuild (Ubuntu) | 2.10.91-1ubuntu2.1+aurora1 | built |
 | docker | docker.io | rebuild (Ubuntu) | 28.5.2+dfsg4-5+aurora1 | built |
