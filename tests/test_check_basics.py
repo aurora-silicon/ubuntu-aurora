@@ -435,6 +435,33 @@ class CheckBasicsTests(unittest.TestCase):
             write(root / 'etc/NetworkManager/conf.d/10-globally-managed-devices.conf', '')
         self.assert_passes('gnome', overridden)
 
+    # Services
+
+    def service(self, root, unit, enabled):
+        write(root / 'var/lib/dpkg/info' / (unit.partition('.')[0] + '.postinst'),
+              f"if deb-systemd-helper --quiet was-enabled '{unit}'; then\n  :\nfi\n")
+        write(root / 'usr/lib/systemd/system' / unit, '[Service]\nExecStart=x\n[Install]\nWantedBy=multi-user.target\n')
+        if enabled:
+            link(root / 'etc/systemd/system/multi-user.target.wants' / unit, f'/usr/lib/systemd/system/{unit}')
+
+    def test_unit_ubuntu_enables_must_be_on(self):
+        # Beta 3: GRUB waited 30 seconds from the second start on.
+        self.assert_fails('gnome', lambda root: self.service(root, 'grub2-common.service', False),
+                          'Ubuntu enables grub2-common.service, the image does not')
+        self.fresh()
+        self.assert_passes('gnome', lambda root: self.service(root, 'grub2-common.service', True))
+
+    def test_unit_left_off_for_a_reason_passes(self):
+        self.assert_passes('gnome', lambda root: self.service(root, 'rsyslog.service', False))
+
+    def test_wildcard_preset_fails(self):
+        self.assert_fails('minimal', lambda root: write(
+            root / 'usr/lib/systemd/system-preset/99-aurora-default.preset', '# all\ndisable *\n'),
+            'services installed later would stay off')
+        self.fresh()
+        self.assert_passes('minimal', lambda root: write(
+            root / 'etc/systemd/system-preset/99-aurora-image.preset', 'disable rsyslog.service\n'))
+
     # Lid
 
     def test_printing_unit_off_fails(self):
