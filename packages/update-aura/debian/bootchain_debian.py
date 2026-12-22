@@ -55,7 +55,9 @@ class DebianUpdate(bootchain.Update):
 
     def boot_menu(self, images):
         menu = super().boot_menu(images)
-        aurora = {entry[1]: entry for entry in menu if re.search(r'-aurora[0-9]*$', entry[1])}
+        # Like the drop-in, skip a kernel whose initrd is not there (yet).
+        aurora = {entry[1]: entry for entry in menu if re.search(r'-aurora[0-9]*$', entry[1])
+                  and self.path(f'/boot/initrd.img-{entry[1]}').exists()}
         if aurora:
             # The drop-in's own order: grub_vercmp puts 7.3.0-10-aurora after 7.3.0-aurora1.
             newest = aurora[_newest_aurora(aurora)]
