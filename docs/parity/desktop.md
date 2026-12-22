@@ -126,6 +126,13 @@ mode's highest rate). Its context is regenerated from Ubuntu's tree, since dpkg-
 symbol, `clutter_frame_clock_set_hold_max_refresh_rate`, so `packaging.patch`
 adds it to `debian/libmutter-18-0.symbols` for `DPKG_GENSYMBOLS_CHECK_LEVEL = 4`.
 
+On a 13-inch M4 Air the panel's 2560x1664 preferred mode originally
+jumped from 133% to 200%. Patch 0013 derives a 1460x949 desktop from
+that mode without changing the output timing. Patch 0014 requests a
+2x Wayland buffer when rounding the scale down to the nearest 1/120
+would otherwise stretch it. This costs about 31% more buffer pixels
+at this setting for a full-screen GTK 4 client.
+
 ## gnome-settings-daemon
 
 Carries alarm-aurora's (and fedora-aurora's) three ambient patches on Debian's
