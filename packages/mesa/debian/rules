@@ -13,6 +13,11 @@ export PATH:=/usr/lib/llvm-$(LLVM_VERSION)/bin/:$(PATH)
 
 export DEB_BUILD_MAINT_OPTIONS=optimize=-lto
 
+# Ubuntu's debug path names the package version, so every update would miss the
+# whole compiler cache. -ffile-prefix-map already keeps the build path out.
+export DEB_CFLAGS_MAINT_STRIP := -fdebug-prefix-map=$(CURDIR)=/usr/src/$(DEB_SOURCE)-$(DEB_VERSION)
+export DEB_CXXFLAGS_MAINT_STRIP := $(DEB_CFLAGS_MAINT_STRIP)
+
 DEB_CFLAGS_MAINT_APPEND := -Wall
 DEB_CXXFLAGS_MAINT_APPEND := -Wall
 buildflags = $(shell \
