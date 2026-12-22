@@ -1,0 +1,12 @@
+{
+  "source": "aurora-proton",
+  "version": "11.9+aurora6",
+  "kind": "native",
+  "network": true,
+  "cross": false,
+  "changes": "First Ubuntu package, built from the same pinned inputs as debian-aurora's 11.9+aurora6: GE-Proton11-9 with Aurora's Wine, FEX, DXVK and vkd3d-proton fixes for native ARM64 Steam.",
+  "alarm": [
+    "aurora-proton"
+  ],
+  "notes": "Native arm64 build only (runs the pinned aarch64 llvm-mingw toolchain and verifies ELF/PE ABIs against GE-Proton11-9-aarch64). Fetches pinned SHA-256-checked upstream sources during build (network: true); GE's runtime itself is downloaded per user on first launch."
+}
