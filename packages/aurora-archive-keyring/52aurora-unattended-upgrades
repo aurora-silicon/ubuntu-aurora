@@ -1,0 +1,62 @@
+// Aurora's builds of Ubuntu packages, which automatic updates leave alone.
+//
+// unattended-upgrades installs from Ubuntu's archive only. When Aurora has
+// rebuilt a package on an Ubuntu security update, it takes Ubuntu's own build
+// of that update instead, whatever the pin in preferences.d/aurora.pref says.
+// These packages update with everything else in Software Updater and with
+// "apt upgrade". Regular expressions, matched from the start of the name.
+Unattended-Upgrade::Package-Blacklist {
+  "alsa-utils$";
+  "asahi-scripts$";
+  "cbindgen$";
+  "ddcutil$";
+  "docker(-doc|\.io)$";
+  "ead$";
+  "firefox";
+  "fprintd";
+  "fwupd";
+  "gir1\.2-(fprint|fwupd|mutter|nm|udisks|upowerglib|wp)-";
+  "gnome-control-center";
+  "gnome-settings-daemon";
+  "gstreamer1\.0-pipewire$";
+  "iio-sensor-proxy$";
+  "iwd$";
+  "kinfocenter$";
+  "ksystemstats$";
+  "kwin-";
+  "libddcutil";
+  "libdrm";
+  "libegl-mesa0$";
+  "libegl1-mesa-dev$";
+  "libfprint-";
+  "libfwupd";
+  "libgbm";
+  "libgl1-mesa-";
+  "libgles2-mesa-dev$";
+  "libglx-mesa0$";
+  "libinput";
+  "libkwin";
+  "libmutter-";
+  "libnm0$";
+  "libnm-dev$";
+  "libpam-fprintd$";
+  "libpipewire-";
+  "libplymouth";
+  "librust-cbindgen-dev$";
+  "libspa-0\.2-";
+  "libudisks2-";
+  "libupower-glib";
+  "libwireplumber-";
+  "lsp-plugins";
+  "mesa-";
+  "mutter";
+  "network-manager(-config-connectivity-.*|-dev|-iwd|-l10n)?$";
+  "pipewire";
+  "plymouth";
+  "power-profiles-daemon$";
+  "speakersafetyd$";
+  "udisks2";
+  "upower";
+  "wayland-protocols$";
+  "wireplumber";
+};

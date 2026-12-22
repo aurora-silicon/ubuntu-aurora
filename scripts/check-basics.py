@@ -36,7 +36,8 @@ and one of Debian's own:
 
   apt        the image follows an Aurora channel at that channel's
              distribution, with Aurora's key, pins Aurora Silicon above
-             APT::Default-Release (990) without forcing downgrades, and no
+             APT::Default-Release (990) without forcing downgrades, keeps
+             unattended-upgrades away from Aurora's builds, and no
              apt configuration turns off the Valid-Until check
 """
 import argparse
@@ -727,6 +728,23 @@ def channel_distribution(channel):
     return signer.distribution(channel) if channel in signer.CHANNELS else None
 
 
+APT_UNATTENDED = '/etc/apt/apt.conf.d/52aurora-unattended-upgrades'
+
+
+def unprotected_builds(root):
+    """Installed Aurora builds of Ubuntu packages that unattended-upgrades may replace."""
+    patterns = re.findall(r'^\s*"([^"]+)";', root.text(APT_UNATTENDED) or '', re.M)
+    exposed = []
+    for stanza in (root.text('/var/lib/dpkg/status') or '').split('\n\n'):
+        fields = dict(re.findall(r'^(Package|Version|Source|Status): (.+)$', stanza, re.M))
+        name = fields.get('Package', '')
+        ours = '+aurora' in fields.get('Version', '') or fields.get('Source', '').split(' ')[0] == 'mesa'
+        if (ours and 'aurora' not in name and fields.get('Status') == 'install ok installed'
+                and not any(re.match(pattern, name) for pattern in patterns)):
+            exposed.append(name)
+    return sorted(exposed)
+
+
 def check_apt(root):
     text = root.text(APT_SOURCE)
     if text is None:
@@ -754,6 +772,10 @@ def check_apt(root):
         return f'the {APT_ORIGIN} apt pin priority is {effective}, not above 990'
     if effective >= 1000:
         return f'the {APT_ORIGIN} apt pin priority is {effective}, which forces downgrades (must be below 1000)'
+    exposed = unprotected_builds(root)
+    if exposed:
+        return (f'{APT_UNATTENDED} does not name {", ".join(exposed)}: unattended-upgrades would replace '
+                'them with Ubuntu\'s builds')
     configuration = root.path('/etc/apt/apt.conf.d')
     files = ['/etc/apt/apt.conf'] + [f'/etc/apt/apt.conf.d/{path.name}' for path in
                                       (sorted(configuration.iterdir()) if configuration.is_dir() else ())]
