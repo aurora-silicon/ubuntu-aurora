@@ -7,19 +7,89 @@ if [ "$1" = configure ] && [ -f /boot/grub/grub.cfg ] && command -v update-grub 
     update-grub
 fi
 
-# Images built before 20261018.13 applied the presets in full without lines
-# for cups.service, cups-browsed.service, systemd-oomd, ufw, anacron,
-# man-db.timer, and fwupd-refresh.timer, which Ubuntu's packages enable on
-# stock desktops. Turn them on once on those installs where installed.
-if [ "$1" = configure ] && [ -n "$2" ] && dpkg --compare-versions "$2" lt 20261018.13; then
-    for unit in cups.service cups-browsed.service systemd-oomd.socket systemd-oomd.service \
-        ufw.service anacron.service anacron.timer man-db.timer fwupd-refresh.timer; do
-        [ -f "/usr/lib/systemd/system/$unit" ] || continue
-        systemctl --quiet enable "$unit" || true
-        if [ -d /run/systemd/system ]; then
-            systemctl --quiet start "$unit" || true
+# Images applied the presets in full, with "disable *" last, and earlier ones
+# named too few of the units Ubuntu's packages enable. Turn those on once, but
+# only where the image turned them off. A disabled unit does not say who
+# disabled it, so a service is left as it is when anything shows that a person
+# decided:
+#  - the system was not installed from an Aurora image (the image build writes
+#    the ssh drop-in below), so the presets were never applied in full;
+#  - one of the service's units is on or masked;
+#  - it was started before: the image never did that, so somebody turned it on
+#    and it was turned off again;
+#  - the administrator's own preset turns it off (systemctl preset reads
+#    /etc/systemd/system-preset first).
+# Someone who disabled a service that was already off leaves no trace; masking
+# it is what keeps it off here.
+aurora_systemctl() {
+    systemctl ${DPKG_ROOT:+--root="$DPKG_ROOT"} "$@"
+}
+
+aurora_is_enabled() {
+    [ "$(aurora_systemctl is-enabled "$1" 2>/dev/null)" = enabled ]
+}
+
+# Prints a service's units when the image turned all of them off.
+aurora_off_by_image() {
+    aurora_units=''
+    for unit in "$@"; do
+        [ -f "${DPKG_ROOT:-}/usr/lib/systemd/system/$unit" ] || continue
+        [ "$(aurora_systemctl is-enabled "$unit" 2>/dev/null)" = disabled ] || return 0
+        if [ -n "$(journalctl ${DPKG_ROOT:+--root="$DPKG_ROOT"} --quiet --lines=1 --output=cat \
+            "UNIT=$unit" JOB_TYPE=start JOB_RESULT=done 2>/dev/null)" ]; then
+            return 0
         fi
+        aurora_units="$aurora_units $unit"
     done
+    echo "$aurora_units"
+}
+
+aurora_preset() {
+    for unit in "$@"; do
+        aurora_systemctl --quiet --preset-mode=enable-only preset "$unit" || true
+    done
+}
+
+# Asks policy-rc.d, and starts only what is enabled now.
+aurora_start() {
+    if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+        for unit in "$@"; do
+            deb-systemd-invoke start "$unit" >/dev/null || true
+        done
+    fi
+}
+
+if [ "$1" = configure ] && [ -n "$2" ] && dpkg --compare-versions "$2" lt 20261018.14 \
+    && [ -f "${DPKG_ROOT:-}/etc/systemd/system/ssh.service.d/10-aurora-host-keys.conf" ]; then
+    # Look at every service before turning any on: starting one starts others.
+    aurora_on="$(aurora_off_by_image grub2-common.service grub-initrd-fallback.service)
+        $(aurora_off_by_image openvpn.service) $(aurora_off_by_image ssl-cert.service)
+        $(aurora_off_by_image update-notifier-download.timer) $(aurora_off_by_image update-notifier-motd.timer)"
+    # Not started now: they would change the keyboard mode of the console a
+    # desktop runs on. The next start applies them.
+    aurora_console=$(aurora_off_by_image keyboard-setup.service console-setup.service setvtrgb.service)
+    aurora_browsed=''
+    if dpkg --compare-versions "$2" lt 20261018.13; then
+        aurora_on="$aurora_on $(aurora_off_by_image systemd-oomd.socket systemd-oomd.service)
+            $(aurora_off_by_image anacron.service anacron.timer)
+            $(aurora_off_by_image man-db.timer) $(aurora_off_by_image fwupd-refresh.timer)"
+        aurora_browsed=$(aurora_off_by_image cups-browsed.service)
+        # "ufw enable" says ENABLED=yes there, but the rules load at the next
+        # start only with the unit on.
+        if grep -qs '^ENABLED=yes' "${DPKG_ROOT:-}/etc/ufw/ufw.conf"; then
+            aurora_preset ufw.service
+        fi
+    fi
+    # shellcheck disable=SC2086 # unit names, one word each
+    aurora_preset $aurora_on $aurora_console
+    # cups-browsed starts CUPS and Avahi, so it stays off unless both are on.
+    if [ -n "$aurora_browsed" ] && aurora_is_enabled cups.socket && aurora_is_enabled avahi-daemon.service; then
+        aurora_preset cups-browsed.service
+        aurora_on="$aurora_on cups-browsed.service"
+    fi
+
+    # shellcheck disable=SC2086
+    aurora_start $aurora_on
 fi
 
 #DEBHELPER#

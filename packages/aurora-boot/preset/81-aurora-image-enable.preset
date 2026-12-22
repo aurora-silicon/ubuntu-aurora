@@ -1,8 +1,8 @@
 # Units Aurora images keep on. Debian's packages enable them when they are
-# installed, without consulting presets; listing them here keeps them on when
-# presets are applied in full, which 99-aurora-default.preset's "disable *"
-# would otherwise turn off. The image build applies presets in full and fails
-# if a unit's state differs from its preset.
+# installed; listing them here keeps them on when the image build applies
+# presets in full with "disable *" last (scripts/image-presets). The build
+# fails if a unit's state differs from its preset, or if a unit Ubuntu enables
+# is off without a reason in check-basics.py.
 
 # NetworkManager runs the network, with systemd-resolved for DNS. Debian's
 # ifupdown (networking.service) stays off.
@@ -64,3 +64,24 @@ enable cups.service
 enable cups-browsed.service
 enable avahi-daemon.socket
 enable avahi-daemon.service
+
+# GRUB: Ubuntu's menu entries set "recordfail" on every start, and
+# grub2-common.service clears it once the start succeeded. Without it every
+# later start waits 30 seconds in the GRUB menu.
+enable grub2-common.service
+enable grub-initrd-fallback.service
+
+# The text console's keyboard layout and font. Ubuntu's systemd has no
+# systemd-vconsole-setup.service; these do its work.
+enable keyboard-setup.service
+enable console-setup.service
+enable setvtrgb.service
+
+# Makes a self-signed certificate if there is none.
+enable ssl-cert.service
+
+# VPNs with a configuration in /etc/openvpn, and Ubuntu's notices about new
+# releases and unfinished package downloads.
+enable openvpn.service
+enable update-notifier-download.timer
+enable update-notifier-motd.timer
