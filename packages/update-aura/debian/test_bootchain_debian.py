@@ -82,6 +82,40 @@ class DebianLayout(unittest.TestCase):
         self.apply()
         self.assertTrue(self.target.read_bytes().startswith(b'AURA' + newer))
 
+    def assert_renamed_image_durable(self, run):
+        """The rename over the live image keeps the old file open, then syncs the directory and the new file."""
+        events, replace, fsync = [], os.replace, os.fsync
+
+        def held(path):
+            for fd in Path('/proc/self/fd').iterdir():
+                try:
+                    if os.path.samestat(fd.stat(), os.stat(path)):
+                        return True
+                except OSError:
+                    continue
+            return False
+
+        def rename(src, dst):
+            event = ('rename', held(dst)) if dst == self.target else None
+            replace(src, dst)
+            if event:
+                events.append(event)
+
+        def sync(fd):
+            fsync(fd)
+            for name, path in (('file', self.target), ('directory', self.target.parent)):
+                if os.path.samestat(os.fstat(fd), os.stat(path)):
+                    events.append(name)
+
+        with patch.object(os, 'replace', rename), patch.object(os, 'fsync', sync):
+            run()
+        start = next(i for i, event in enumerate(events) if event[0] == 'rename')
+        self.assertEqual(events[start:start + 3], [('rename', True), 'directory', 'file'], events)
+
+    def test_direct_update_makes_the_renamed_image_durable(self):
+        self.kernel('7.3.0-10-aurora')
+        self.assert_renamed_image_durable(self.apply)
+
     def test_shared_kernel_name_is_promoted_beside_asahi_and_older_aurora_kernels(self):
         self.kernel('7.3.8+deb14-asahi', 3, generation=None)
         self.kernel('7.3.0-10-aurora', 5)
