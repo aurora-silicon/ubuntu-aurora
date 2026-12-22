@@ -297,6 +297,11 @@ sed -i 's|^SHELL=/bin/sh$|SHELL=/bin/bash|' "$mountroot/etc/default/useradd"
 grep -qx 'SHELL=/bin/bash' "$mountroot/etc/default/useradd"
 rm -f "$mountroot/etc/ssh/"ssh_host_* "$mountroot/var/lib/systemd/random-seed" "$mountroot/etc/hostname"
 printf 'uninitialized\n' > "$mountroot/etc/machine-id"
+# The keys that brltty and ssl-cert make when they are installed go too:
+# aurora-install-keys makes them on each Mac at its first boot.
+rm -f "$mountroot/etc/brlapi.key" "$mountroot/etc/ssl/private/ssl-cert-snakeoil.key" \
+  "$mountroot/etc/ssl/certs/ssl-cert-snakeoil.pem"
+find "$mountroot/etc/ssl/certs" -maxdepth 1 -lname ssl-cert-snakeoil.pem -delete
 # Debian's ssh.service expects host keys; create them when the owner first
 # enables remote login. A drop-in's ExecStartPre= runs after the unit's own,
 # and Debian's `sshd -t` fails without host keys, so the list is replaced with
@@ -310,6 +315,7 @@ printf '[Service]\nExecStartPre=\nExecStartPre=/usr/bin/ssh-keygen -A\nExecStart
 # that Debian's maintainer scripts enabled against them (aurora-boot's
 # 81-aurora-image-enable.preset names the units the image keeps on). A full
 # pass also drops /etc/systemd/system/default.target, which is set below.
+"$root/scripts/image-presets" start "$mountroot"
 chroot "$mountroot" systemctl preset-all --preset-mode=full
 enable=(NetworkManager.service bluetooth.service aurora-peripherals.service systemd-resolved.service)
 [[ ! -e $mountroot/usr/lib/systemd/system/aurora-fex-mesa.service ]] || enable+=(aurora-fex-mesa.service)
@@ -413,6 +419,9 @@ printf 'Types: deb\nURIs: https://aurorasilicon.org/ubuntu-aurora/%s\nSuites: %s
   "$channel" "$distribution" > "$mountroot/etc/apt/sources.list.d/aurora.sources"
 chroot "$mountroot" apt-get clean
 rm -rf "$mountroot"/var/lib/apt/lists/*
+# Name the units that are off instead of turning off everything unnamed, or
+# services installed later would stay off.
+"$root/scripts/image-presets" finish "$mountroot"
 # The first boot must find nothing left to change. A unit the image keeps off
 # although a preset enables it needs a line in aurora-boot's 80-aurora-image.preset.
 presets=$(chroot "$mountroot" systemctl preset-all --preset-mode=enable-only 2>&1) || { printf '%s\n' "$presets" >&2; exit 1; }

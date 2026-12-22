@@ -19,6 +19,9 @@ with Debian's file names:
              enabled, as Ubuntu's packages enable them
   oomd       desktops with systemd-oomd installed keep its socket and service
              enabled, as stock Ubuntu Desktop enables them
+  services   every unit Ubuntu's packages enable is on, or named in
+             SERVICES_OFF with the reason; no preset turns off units by
+             wildcard, so services installed later start
   lid        logind still suspends on lid close; sleep is not masked
   touchid    sudo (sudo and sudo-i), polkit and the lock screen offer a
              fingerprint, and sudo and polkit still reach the password; the
@@ -27,6 +30,7 @@ with Debian's file names:
              explicitly ignored
   ssh        no ssh unit is enabled; remote login is the owner's choice
   units      no unit file or drop-in is executable (systemd warns every boot)
+  keys       no private key is in the image; each Mac makes its own
   greeter    KDE signs in with Plasma Login, whose greeter runs on KWin
              Wayland at the display's scale (SDDM's Xorg greeter drew at 1x)
   boot       GRUB finds /boot by filesystem UUID on the startup disk only:
@@ -45,6 +49,7 @@ import importlib.util
 import os
 from pathlib import Path, PurePosixPath
 import re
+import stat
 import subprocess
 import sys
 
@@ -318,6 +323,68 @@ def check_oomd(root, profile):
     return None
 
 
+# Units Ubuntu's packages enable that the image leaves off, and why. Aurora's
+# own packages decide in their presets.
+SERVICES_OFF = {
+    'started over D-Bus when something asks for them': (
+        'accounts-daemon.service', 'ModemManager.service', 'power-profiles-daemon.service',
+        'rtkit-daemon.service', 'udisks2.service', 'upower.service', 'wpa_supplicant.service'),
+    'journald keeps the logs': ('rsyslog.service', 'dmesg.service'),
+    'NetworkManager runs the network': (
+        'netplan-configure.service', 'networkd-dispatcher.service', 'systemd-networkd.service'),
+    'no crash reports to Launchpad': (
+        'apport.service', 'apport-autoreport.path', 'apport-autoreport.timer', 'apport-forward.socket'),
+    'no Ubuntu Pro or news messages': (
+        'motd-news.timer', 'ua-reboot-cmds.service', 'ua-timer.timer', 'ubuntu-advantage.service'),
+    'remote access is the owner\'s choice': (
+        'gnome-remote-desktop.service', 'gnome-remote-desktop-configuration.service', 'saned.socket',
+        'ssh.service', 'ssh.socket', 'sshd-keygen.service'),
+    'only with a domain login set up': (
+        'sssd.service', 'sssd-autofs.service', 'sssd-autofs.socket', 'sssd-nss.service', 'sssd-nss.socket',
+        'sssd-pac.service', 'sssd-pac.socket', 'sssd-pam.service', 'sssd-pam.socket', 'sssd-ssh.service',
+        'sssd-ssh.socket', 'sssd-sudo.service', 'sssd-sudo.socket'),
+    'udev starts brltty-udev.service for a USB braille display': ('brltty.service',),
+    'the desktop starts it in the session': ('speech-dispatcherd.service',),
+    'chronyd keeps the time; nothing waits for it': ('chrony-wait.service',),
+    'a Mac has no TPM, UEFI Secure Boot or PC graphics driver to set up': (
+        'secureboot-db.service', 'tpm-udev.path', 'ubuntu-drivers.service',
+        'systemd-udev-load-credentials.service'),
+}
+AURORA_UNIT = re.compile(r'(aurora|speakerguardd|speakersafetyd|tiny-dfr|update-aura)')
+WAS_ENABLED = re.compile(r"deb-systemd-helper (?:--quiet )?was-enabled '?([A-Za-z0-9@:._-]+)'?")
+SYSTEM_PRESETS = ('/etc/systemd/system-preset', '/usr/local/lib/systemd/system-preset', '/usr/lib/systemd/system-preset')
+
+
+def check_services(root):
+    for directory in SYSTEM_PRESETS:
+        path = root.path(directory)
+        for file in sorted(path.glob('*.preset')) if path.is_dir() else ():
+            if re.search(r'^\s*disable\s+\*\s*$', file.read_text(errors='replace'), re.M):
+                return f'{directory}/{file.name} says "disable *": services installed later would stay off'
+    excused = {unit for units in SERVICES_OFF.values() for unit in units}
+    info = root.path('/var/lib/dpkg/info')
+    wanted = set()
+    for script in sorted(info.glob('*.postinst')) if info.is_dir() else ():
+        wanted.update(WAS_ENABLED.findall(script.read_text(errors='replace')))
+    links = set()
+    system = root.path('/etc/systemd/system')
+    for link in system.rglob('*') if system.is_dir() else ():
+        if link.is_symlink():
+            target = os.readlink(link)
+            if target != '/dev/null':
+                links.update((link.name, os.path.basename(target)))
+    off = []
+    for unit in sorted(wanted - excused - links):
+        file = root.path('/usr/lib/systemd/system') / unit
+        if AURORA_UNIT.match(unit) or not file.is_file():
+            continue
+        if re.search(r'^\[Install\]', file.read_text(errors='replace'), re.M):
+            off.append(unit)
+    if off:
+        return f'Ubuntu enables {", ".join(off)}, the image does not, and SERVICES_OFF gives no reason'
+    return None
+
+
 def logind_files(root):
     """logind.conf and its drop-ins in the order logind reads them; later settings win.
 
@@ -387,6 +454,40 @@ def check_unit_modes(root):
                 continue
             if path.stat().st_mode & 0o111:
                 return f'{directory}/{path.relative_to(base)} is marked executable'
+    return None
+
+
+# Keys are made on each Mac, never in the image. Private keys in PEM form are
+# found by content; these known ones have no such mark.
+KEY_FILES = ('etc/brlapi.key', 'etc/ssh/ssh_host_*_key', 'etc/pacman.d/gnupg/private-keys-v1.d/*',
+             'var/lib/NetworkManager/secret_key', 'var/lib/systemd/credential.secret',
+             'var/lib/systemd/random-seed')
+PRIVATE_KEY = re.compile(rb'-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY')
+# ImageMagick's file type table names the PEM header.
+KEYS_ALLOWED = ('etc/ImageMagick-*/mime.xml',)
+# Flatpak's content is the same downloaded files on every system.
+KEYS_SKIPPED = ('var/lib/flatpak',)
+
+
+def check_keys(root):
+    """No private key made during the build is in the image."""
+    base = root.root
+    found = {str(path.relative_to(base)) for pattern in KEY_FILES for path in base.glob(pattern)}
+    for top in ('etc', 'var', 'root', 'home'):
+        for directory, directories, files in os.walk(base / top):
+            here = Path(directory).relative_to(base)
+            directories[:] = [name for name in directories if str(here / name) not in KEYS_SKIPPED]
+            for name in files:
+                path = Path(directory, name)
+                if not stat.S_ISREG(path.lstat().st_mode):
+                    continue
+                with path.open('rb') as stream:
+                    if PRIVATE_KEY.search(stream.read(1 << 20)):
+                        found.add(str(here / name))
+    found = sorted(name for name in found
+                   if not any(PurePosixPath(name).match(pattern) for pattern in KEYS_ALLOWED))
+    if found:
+        return 'private keys made during the build: ' + ', '.join('/' + name for name in found)
     return None
 
 
@@ -823,10 +924,12 @@ def main():
         checks.append(('time', check_time(root)))
         checks.append(('printing', check_printing(root, args.profile)))
         checks.append(('oomd', check_oomd(root, args.profile)))
+        checks.append(('services', check_services(root)))
         checks.append(('lid', check_lid(root)))
         checks.append(('touchid', check_touchid(root, args.profile)))
         checks.append(('ssh', check_ssh(root)))
         checks.append(('units', check_unit_modes(root)))
+        checks.append(('keys', check_keys(root)))
         checks.append(('greeter', check_greeter(root, args.profile)))
         checks.append(('apt', check_apt(root)))
     if args.esp:

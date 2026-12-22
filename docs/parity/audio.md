@@ -96,8 +96,8 @@ Current service enablement through debhelper
 | aurora-speaker-upgrade.service | yes | never (`--no-start`) |
 | speakersafetyd.service | masked unless the user selected speakersafetyd | as Debian: a running daemon is restarted on upgrade |
 
-The presets say the same, so a full `systemctl preset` (aurora-boot ends
-the presets with `disable *`) keeps them: speakerguardd-v2 ships
+The presets say the same, so a full `systemctl preset` (the image build
+turns off every unit no preset names) keeps them: speakerguardd-v2 ships
 90-speakerguardd-v2.preset (system and user) enabling the v2 units above,
 which their gate keeps from running until the Mac is switched.
 `aurora-boot` enables `aurora-speaker-upgrade.service` in

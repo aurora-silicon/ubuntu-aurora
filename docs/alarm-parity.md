@@ -43,7 +43,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | (asahi-alarm's speakersafetyd) | speakersafetyd | rebuild (Debian 3.0.0) | for the user opt-out only (`aurora-speaker-stack select speakersafetyd`) |
 | aurora-audio-legacy-speakers | aurora-audio-legacy-speakers | upstream | for the user opt-out only |
 | alsa-utils-aurora | alsa-utils | rebuild (Ubuntu) | 1.2.15.2-1ubuntu1+aurora1 | built |
-| pipewire | pipewire | rebuild (Debian) | 1.6.9-2+aurora3 | built |
+| pipewire | pipewire | rebuild (Debian) | 1.6.9-2+aurora5 | built |
 | wireplumber | wireplumber | rebuild (Debian) | 0.5.19-1+aurora1 | built (Ubuntu ships 0.5.13; `aurora-audio` needs >= 0.5.16) |
 | lsp-plugins-lv2 | lsp-plugins | rebuild (Debian) | 1.2.37-1+aurora1 | built |
 | bankstown | bankstown-lv2 | ubuntu | - | ubuntu |
