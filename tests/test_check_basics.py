@@ -284,6 +284,23 @@ class CheckBasicsTests(unittest.TestCase):
 
     # GL selection
 
+    def test_unattended_upgrades_must_leave_our_builds_alone(self):
+        status = 'Package: libnm0\nStatus: install ok installed\nVersion: 1.54.3-2ubuntu3.1+aurora1\n\n' \
+                 'Package: gir1.2-nm-1.0\nStatus: install ok installed\nVersion: 1.54.3-2ubuntu3.1+aurora1\n\n' \
+                 'Package: libgbm1\nStatus: install ok installed\nSource: mesa\nVersion: 27.0.0~devel.1-1\n\n' \
+                 'Package: curl\nStatus: install ok installed\nVersion: 8.1\n'
+        config = (ROOT / 'packages/aurora-archive-keyring/52aurora-unattended-upgrades').read_text()
+
+        def installed(root):
+            write(root / 'var/lib/dpkg/status', status)
+        self.assert_fails('gnome', installed, 'does not name gir1.2-nm-1.0, libgbm1, libnm0')
+        self.fresh()
+
+        def protected(root):
+            installed(root)
+            write(root / 'etc/apt/apt.conf.d/52aurora-unattended-upgrades', config)
+        self.assert_passes('gnome', protected)
+
     def test_global_gl_selector_fails(self):
         self.assert_fails('gnome', lambda root: write(root / 'etc/environment',
                           'MESA_LOADER_DRIVER_OVERRIDE="zink"\n'), 'global MESA_LOADER_DRIVER_OVERRIDE')
@@ -418,6 +435,33 @@ class CheckBasicsTests(unittest.TestCase):
             write(root / 'etc/NetworkManager/conf.d/10-globally-managed-devices.conf', '')
         self.assert_passes('gnome', overridden)
 
+    # Services
+
+    def service(self, root, unit, enabled):
+        write(root / 'var/lib/dpkg/info' / (unit.partition('.')[0] + '.postinst'),
+              f"if deb-systemd-helper --quiet was-enabled '{unit}'; then\n  :\nfi\n")
+        write(root / 'usr/lib/systemd/system' / unit, '[Service]\nExecStart=x\n[Install]\nWantedBy=multi-user.target\n')
+        if enabled:
+            link(root / 'etc/systemd/system/multi-user.target.wants' / unit, f'/usr/lib/systemd/system/{unit}')
+
+    def test_unit_ubuntu_enables_must_be_on(self):
+        # Beta 3: GRUB waited 30 seconds from the second start on.
+        self.assert_fails('gnome', lambda root: self.service(root, 'grub2-common.service', False),
+                          'Ubuntu enables grub2-common.service, the image does not')
+        self.fresh()
+        self.assert_passes('gnome', lambda root: self.service(root, 'grub2-common.service', True))
+
+    def test_unit_left_off_for_a_reason_passes(self):
+        self.assert_passes('gnome', lambda root: self.service(root, 'rsyslog.service', False))
+
+    def test_wildcard_preset_fails(self):
+        self.assert_fails('minimal', lambda root: write(
+            root / 'usr/lib/systemd/system-preset/99-aurora-default.preset', '# all\ndisable *\n'),
+            'services installed later would stay off')
+        self.fresh()
+        self.assert_passes('minimal', lambda root: write(
+            root / 'etc/systemd/system-preset/99-aurora-image.preset', 'disable rsyslog.service\n'))
+
     # Lid
 
     def test_printing_unit_off_fails(self):
@@ -511,6 +555,28 @@ class CheckBasicsTests(unittest.TestCase):
         self.assertIn('ssh: ok', result.stdout)
 
     # Unit modes
+
+    def test_private_key_in_the_image_fails(self):
+        pem = '-----BEGIN {}PRIVATE KEY-----\nAAAA\n-----END {}PRIVATE KEY-----\n'
+        for name, text in (('etc/brlapi.key', '0123456789abcdef0123456789abcdef\n'),
+                           ('etc/ssl/private/ssl-cert-snakeoil.key', pem.format('', '')),
+                           ('etc/ssh/ssh_host_ed25519_key', pem.format('OPENSSH ', 'OPENSSH ')),
+                           ('var/lib/example/server.pem', 'text first\n' + pem.format('RSA ', 'RSA ')),
+                           ('root/key', pem.format('ENCRYPTED ', 'ENCRYPTED ')),
+                           ('var/lib/NetworkManager/secret_key', b'nm-v2:\0\1')):
+            with self.subTest(name=name):
+                self.fresh()
+                self.assert_fails('minimal', lambda root: write(root / name, text),
+                                  f'private keys made during the build: /{name}')
+
+    def test_public_files_and_the_magic_table_pass(self):
+        def mutate(root):
+            write(root / 'etc/ImageMagick-7/mime.xml', '<mime magic="-----BEGIN PRIVATE KEY-----" />\n')
+            write(root / 'etc/ssl/certs/example.pem', '-----BEGIN CERTIFICATE-----\nAAAA\n')
+            write(root / 'etc/ssh/ssh_host_ed25519_key.pub', 'ssh-ed25519 AAAA\n')
+            write(root / 'var/lib/flatpak/runtime/x/test.pem', '-----BEGIN PRIVATE KEY-----\n')
+            link(root / 'etc/example.key', '/usr/share/missing')
+        self.assertIn('keys: ok', self.assert_passes('minimal', mutate).stdout)
 
     def test_executable_unit_or_drop_in_fails(self):
         for name in ('usr/lib/systemd/system/macsmc-battery-charge-control-end-threshold.path',

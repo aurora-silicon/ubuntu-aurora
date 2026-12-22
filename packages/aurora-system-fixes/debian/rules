@@ -10,7 +10,9 @@ override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	bash -n aurora-wake-for-network
 	sh -n 90-aurora-vaapi
+	sh -n debian/aurora-system-fixes.preinst
 	sh -n debian/aurora-system-fixes.postinst
+	sh -n debian/aurora-system-fixes.postrm
 	grep -qx 'hwdec=auto-safe' mpv.conf
 	grep -qx 'ConditionFirmware=device-tree-compatible(apple,arm-platform)' aurora-power-defaults.service
 	grep -qx 'ExecStart=/usr/sbin/sysctl -q -w kernel.sched_util_clamp_min_rt_default=0' aurora-power-defaults.service
@@ -26,6 +28,8 @@ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	grep -qx 'DefaultTimeoutStopSec=10s' 90-aurora-user-shutdown-timeouts.conf
 	grep -qx 'DefaultTimeoutAbortSec=5s' 90-aurora-user-shutdown-timeouts.conf
 	grep -qx 'ManagerEnvironment=SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST=50' 90-aurora-mount-ratelimit.conf
+	grep -Fqx 'SUBSYSTEM=="accel", KERNEL=="accel[0-9]*", GROUP="accel", MODE="0660", TAG+="uaccess"' 70-aurora-accel.rules
+	grep -Fqx 'g accel -' aurora-accel.sysusers
 	grep -qx 'After=time-sync.target' fwupd-refresh-time-sync.conf
 	grep -qx 'StartLimitIntervalSec=600' fwupd-refresh-time-sync.conf
 	grep -qx 'StartLimitBurst=3' fwupd-refresh-time-sync.conf
@@ -46,16 +50,22 @@ override_dh_auto_install:
 	install -Dm644 63-aurora-wake-usb-hid.rules $(UDEV)/rules.d/63-aurora-wake-usb-hid.rules
 	install -Dm644 64-aurora-trackpad-clicks.rules $(UDEV)/rules.d/64-aurora-trackpad-clicks.rules
 	install -Dm644 66-aurora-ddc-i2c.rules $(UDEV)/rules.d/66-aurora-ddc-i2c.rules
+	install -Dm644 70-aurora-accel.rules $(UDEV)/rules.d/70-aurora-accel.rules
+	install -Dm644 aurora-accel.sysusers $(PKG)/usr/lib/sysusers.d/aurora-accel.conf
 	install -Dm644 60_aurora-apple-keys.gschema.override $(PKG)/usr/share/glib-2.0/schemas/60_aurora-apple-keys.gschema.override
 	install -Dm644 60-aurora-dmi-vendor.hwdb $(UDEV)/hwdb.d/60-aurora-dmi-vendor.hwdb
 	install -Dm644 60-aurora-gpu-switcheroo.hwdb $(UDEV)/hwdb.d/60-aurora-gpu-switcheroo.hwdb
 	install -Dm644 90-aurora-reboot-watchdog.conf $(SYSTEMD)/system.conf.d/90-aurora-reboot-watchdog.conf
+	install -Dm644 zram-generator.conf $(SYSTEMD)/zram-generator.conf
 	install -Dm644 90-aurora-mount-ratelimit.conf $(SYSTEMD)/system.conf.d/90-aurora-mount-ratelimit.conf
 	install -Dm644 90-aurora-shutdown-timeouts.conf $(SYSTEMD)/system.conf.d/90-aurora-shutdown-timeouts.conf
 	install -Dm644 90-aurora-user-shutdown-timeouts.conf $(SYSTEMD)/user.conf.d/90-aurora-shutdown-timeouts.conf
 	install -Dm644 aurora-power-defaults.service $(SYSTEMD)/system/aurora-power-defaults.service
 	install -d $(SYSTEMD)/system/sysinit.target.wants
 	ln -s ../aurora-power-defaults.service $(SYSTEMD)/system/sysinit.target.wants/aurora-power-defaults.service
+	install -Dm755 aurora-install-keys $(PKG)/usr/lib/aurora/aurora-install-keys
+	install -Dm644 aurora-install-keys.service $(SYSTEMD)/system/aurora-install-keys.service
+	ln -s ../aurora-install-keys.service $(SYSTEMD)/system/sysinit.target.wants/aurora-install-keys.service
 	set -e; for unit in drkonqi-coredump-cleanup.timer drkonqi-sentry-postman.path; do \
 	  install -Dm644 drkonqi-ordering.conf $(SYSTEMD)/user/$$unit.d/50-aurora-ordering.conf; \
 	done
