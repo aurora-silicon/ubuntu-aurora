@@ -3,11 +3,24 @@ Explanation: packages of the same name, even when Ubuntu has a newer version or
 Explanation: a target release (priority 990) is set; Aurora rebases its builds
 Explanation: onto Ubuntu's updates.
 Package: *
-Pin: release o=Aurora Silicon
+Pin: release o=Aurora Silicon, l=*based on Ubuntu*
 Pin-Priority: 995
+
+Explanation: Aurora signs the packages of its other apt distributions with the
+Explanation: same key; none of those is for this system.
+Package: *
+Pin: release o=Aurora Silicon
+Pin-Priority: -1
 
 Explanation: Ubuntu's own Asahi speaker stack never replaces Aurora's: its
 Explanation: profiles and daemon do not carry Aurora's protection.
 Package: asahi-audio alsa-ucm-conf-asahi speakersafetyd
+Pin: release o=Ubuntu
+Pin-Priority: -1
+
+Explanation: Ubuntu's firefox package only installs the snap, and its version
+Explanation: is always higher. It must not replace Aurora's Firefox when
+Explanation: Aurora's package list is missing, such as after a failed update.
+Package: firefox
 Pin: release o=Ubuntu
 Pin-Priority: -1

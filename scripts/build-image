@@ -170,16 +170,18 @@ recommends=--no-install-recommends
 # alarm-aurora; Debian's desktop metapackages bring their applications as
 # recommendations. Plasma Login is the KDE display manager, so SDDM, which
 # kde-plasma-desktop recommends, is refused (the trailing -).
+# GNOME's terminal is Ptyxis, as on Ubuntu's own image: apport-gtk would
+# otherwise bring GNOME Terminal beside it.
 case $desktop in
   kde) recommends=--install-recommends
-    packages+=(kwin-wayland iio-sensor-proxy kde-plasma-desktop plasma-workspace-wallpapers kinfocenter
+    packages+=(kwin-wayland iio-sensor-proxy kde-plasma-desktop plasma-workspace-wallpapers kubuntu-settings-desktop kinfocenter
       plasma-login-manager konsole dolphin plasma-nm firefox xdg-desktop-portal-kde plasma-setup plymouth
       plymouth-theme-aurora gamemode aurora-gamemode sddm-);;
   gnome) recommends=--install-recommends
     packages+=(ubuntu-desktop-minimal iio-sensor-proxy gnome-extensions-app firefox gnome-backgrounds fwupd
       aurora-gnome-topbar
       plymouth plymouth-theme-aurora gamemode aurora-gamemode
-      os-prober- cloud-init- kdump-tools-
+      ptyxis gnome-terminal- os-prober- cloud-init- kdump-tools-
       ubuntu-insights- ubuntu-report- whoopsie-);;
 esac
 # Image builds only install pinned packages and never need localized package
@@ -215,6 +217,18 @@ until chroot "$mountroot" env DEBIAN_FRONTEND=noninteractive apt-get install -y 
   sleep 30
 done
 rm -f "$mountroot/usr/sbin/policy-rc.d"
+if [[ $desktop == gnome ]]; then
+  # The default dock names Ubuntu's own Firefox (the snap), which Mozilla's
+  # package does not install; GNOME leaves such entries out.
+  dock=$(chroot "$mountroot" env GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get org.gnome.shell favorite-apps)
+  dock=${dock//firefox_firefox.desktop/firefox.desktop}
+  [[ $dock == *"'firefox.desktop'"* ]] || { echo "Firefox is not in the default dock: $dock" >&2; exit 1; }
+  printf '[org.gnome.shell]\nfavorite-apps=%s\n\n[org.gnome.shell:ubuntu]\nfavorite-apps=%s\n' "$dock" "$dock" \
+    > "$mountroot/usr/share/glib-2.0/schemas/95_aurora-dock.gschema.override"
+  chroot "$mountroot" glib-compile-schemas /usr/share/glib-2.0/schemas
+  [[ $(chroot "$mountroot" env GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get org.gnome.shell favorite-apps) == "$dock" ]] ||
+    { echo 'The default dock was not set' >&2; exit 1; }
+fi
 # Aurora's builds replaced Debian's: the speaker stack, Mesa and the rest.
 for package in alsa-ucm-conf-aurora aurora-audio linux-image-aurora update-aura; do
   chroot "$mountroot" dpkg-query -W "$package"

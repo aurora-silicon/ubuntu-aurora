@@ -36,7 +36,8 @@ and one of Debian's own:
 
   apt        the image follows an Aurora channel at that channel's
              distribution, with Aurora's key, pins Aurora Silicon above
-             APT::Default-Release (990) without forcing downgrades, and no
+             APT::Default-Release (990) without forcing downgrades, keeps
+             unattended-upgrades away from Aurora's builds, and no
              apt configuration turns off the Valid-Until check
 """
 import argparse
@@ -199,6 +200,9 @@ def check_wallpaper(root, profile):
         # plasma-workspace-wallpapers adds two dozen.
         if len(packages) < 8:
             return "Plasma's wallpapers (plasma-workspace-wallpapers) are missing"
+        # Without it Plasma falls back to KDE's own wallpaper and theme.
+        if not root.path('/usr/share/plasma/look-and-feel/org.kubuntu.desktop/contents/defaults').is_file():
+            return "Kubuntu's default Plasma look (kubuntu-settings-desktop) is missing"
     return None
 
 
@@ -211,6 +215,32 @@ def nm_config_files(root):
             for item in path.glob('*.conf'):
                 dropins[item.name] = item
     return [dropins[name] for name in sorted(dropins) if dropins[name].is_file()]
+
+
+def check_dock(root):
+    """GNOME silently leaves out dock entries whose desktop file is missing."""
+    schemas = root.path('/usr/share/glib-2.0/schemas')
+    docks = {}
+    schema = schemas / 'org.gnome.shell.gschema.xml'
+    if schema.is_file():
+        found = re.search(r'<key name="favorite-apps"[^>]*>.*?<default>(.*?)</default>', schema.read_text(), re.S)
+        if found:
+            docks['org.gnome.shell'] = found[1]
+    for override in sorted(schemas.glob('*.gschema.override')):
+        section = ''
+        for line in override.read_text(errors='replace').splitlines():
+            line = line.strip()
+            if line.startswith('['):
+                section = line.strip('[]').strip()
+            elif section.split(':')[0] == 'org.gnome.shell' and re.match(r'favorite-apps\s*=', line):
+                docks[section] = line
+    if not docks:
+        return 'GNOME Shell has no default dock'
+    for section, dock in docks.items():
+        browsers = [name for name in re.findall(r"'([^']*)'", dock) if 'firefox' in name]
+        if not any(root.path(f'/usr/share/applications/{name}').is_file() for name in browsers):
+            return f'Firefox is missing from the default dock ({section}): {browsers or "not listed"}'
+    return None
 
 
 def check_network(root, profile):
@@ -631,6 +661,7 @@ APT_SOURCE = '/etc/apt/sources.list.d/aurora.sources'
 APT_KEYRING = '/usr/share/keyrings/aurora-archive-keyring.gpg'
 APT_CHANNEL = re.compile(r'https://aurorasilicon\.org/ubuntu-aurora/([a-z]+)')
 APT_ORIGIN = 'Aurora Silicon'
+APT_LABEL = '*based on Ubuntu*'
 APT_PREF_NAME = re.compile(r'^[A-Za-z0-9_.-]+$')
 VALID_UNTIL_OFF = re.compile(r'Check-Valid-Until\s*"?(false|no|0|off)\b', re.IGNORECASE)
 
@@ -652,7 +683,10 @@ def apt_preference_files(root):
 
 
 def aurora_origin_pin_priorities(text):
-    """Priorities assigned to Package: * for Pin: release o=Aurora Silicon in an apt preferences file."""
+    """Priorities assigned to Package: * for Aurora's Ubuntu packages in an apt preferences file.
+
+    The pin names the origin, or the origin and a label pattern (aurora.pref).
+    """
     priorities = []
     for stanza in re.split(r'\r?\n[ \t]*\r?\n', text.strip()):
         fields = {}
@@ -676,7 +710,7 @@ def aurora_origin_pin_priorities(text):
                 clauses = None
                 break
             clauses.append((key.strip(), val.strip().strip('"')))
-        if clauses != [('o', APT_ORIGIN)]:
+        if clauses not in ([('o', APT_ORIGIN)], [('o', APT_ORIGIN), ('l', APT_LABEL)]):
             continue
         try:
             priorities.append(int(fields.get('pin-priority', '')))
@@ -692,6 +726,23 @@ def channel_distribution(channel):
     signer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(signer)
     return signer.distribution(channel) if channel in signer.CHANNELS else None
+
+
+APT_UNATTENDED = '/etc/apt/apt.conf.d/52aurora-unattended-upgrades'
+
+
+def unprotected_builds(root):
+    """Installed Aurora builds of Ubuntu packages that unattended-upgrades may replace."""
+    patterns = re.findall(r'^\s*"([^"]+)";', root.text(APT_UNATTENDED) or '', re.M)
+    exposed = []
+    for stanza in (root.text('/var/lib/dpkg/status') or '').split('\n\n'):
+        fields = dict(re.findall(r'^(Package|Version|Source|Status): (.+)$', stanza, re.M))
+        name = fields.get('Package', '')
+        ours = '+aurora' in fields.get('Version', '') or fields.get('Source', '').split(' ')[0] == 'mesa'
+        if (ours and 'aurora' not in name and fields.get('Status') == 'install ok installed'
+                and not any(re.match(pattern, name) for pattern in patterns)):
+            exposed.append(name)
+    return sorted(exposed)
 
 
 def check_apt(root):
@@ -721,6 +772,10 @@ def check_apt(root):
         return f'the {APT_ORIGIN} apt pin priority is {effective}, not above 990'
     if effective >= 1000:
         return f'the {APT_ORIGIN} apt pin priority is {effective}, which forces downgrades (must be below 1000)'
+    exposed = unprotected_builds(root)
+    if exposed:
+        return (f'{APT_UNATTENDED} does not name {", ".join(exposed)}: unattended-upgrades would replace '
+                'them with Ubuntu\'s builds')
     configuration = root.path('/etc/apt/apt.conf.d')
     files = ['/etc/apt/apt.conf'] + [f'/etc/apt/apt.conf.d/{path.name}' for path in
                                       (sorted(configuration.iterdir()) if configuration.is_dir() else ())]
@@ -762,6 +817,8 @@ def main():
             checks.append(('terminal', check_terminal(root, args.profile)))
             checks.append(('wallpaper', check_wallpaper(root, args.profile)))
             checks.append(('logos', check_logos(root)))
+        if args.profile == 'gnome':
+            checks.append(('dock', check_dock(root)))
         checks.append(('network', check_network(root, args.profile)))
         checks.append(('time', check_time(root)))
         checks.append(('printing', check_printing(root, args.profile)))

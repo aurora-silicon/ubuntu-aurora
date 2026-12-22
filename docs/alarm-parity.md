@@ -30,6 +30,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | avd-fw | avd-fw | upstream | 0.1.aurora4-4 | built |
 | fex-emu (+fex-emu-steam) | fex-emu | upstream | 2610+git202612121133.83f95809e5b-1 | built |
 | aurora-steam-native (steam) | aurora-steam-native | upstream | 1:0+git202612121023.d435b60da69-1 | built |
+| aurora-proton | aurora-proton | native (network, native-only) | 11.9+aurora6 | built (native arm64 CI) |
 
 ## Audio and speaker safety
 
@@ -42,7 +43,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | (asahi-alarm's speakersafetyd) | speakersafetyd | rebuild (Debian 3.0.0) | for the user opt-out only (`aurora-speaker-stack select speakersafetyd`) |
 | aurora-audio-legacy-speakers | aurora-audio-legacy-speakers | upstream | for the user opt-out only |
 | alsa-utils-aurora | alsa-utils | rebuild (Ubuntu) | 1.2.15.2-1ubuntu1+aurora1 | built |
-| pipewire | pipewire | rebuild (Debian) | 1.6.9-2+aurora3 | built |
+| pipewire | pipewire | rebuild (Debian) | 1.6.9-2+aurora5 | built |
 | wireplumber | wireplumber | rebuild (Debian) | 0.5.19-1+aurora1 | built (Ubuntu ships 0.5.13; `aurora-audio` needs >= 0.5.16) |
 | lsp-plugins-lv2 | lsp-plugins | rebuild (Debian) | 1.2.37-1+aurora1 | built |
 | bankstown | bankstown-lv2 | ubuntu | - | ubuntu |
@@ -55,13 +56,13 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 
 | alarm-aurora | Ubuntu recipe | Kind | Version | Status |
 | --- | --- | --- | --- | --- |
-| mutter-aurora | mutter | rebuild (Ubuntu) | 50.1-0ubuntu2.5+aurora2 | built |
+| mutter-aurora | mutter | rebuild (Ubuntu) | 50.1-0ubuntu2.5+aurora3 | built |
 | gnome-settings-daemon-aurora | gnome-settings-daemon | rebuild (Ubuntu) | 50.0-1ubuntu1+aurora1 | built |
 | gnome-control-center-aurora | gnome-control-center | rebuild (Ubuntu) | 1:50.3-0ubuntu0.2+aurora1 | built |
 | iio-sensor-proxy-aurora | iio-sensor-proxy | rebuild (Ubuntu) | 3.8-1+aurora1 | built |
 | plymouth | plymouth | rebuild (Ubuntu) | 24.004.60+git20250831.4a3c171d-0ubuntu8+aurora1 | built |
 | plymouth-theme-aurora | plymouth-theme-aurora | native | 2 | built |
-| aurora-gnome-topbar | aurora-gnome-topbar | native | 4 | built |
+| aurora-gnome-topbar | aurora-gnome-topbar | native | 5 | built |
 | aurora-logos | aurora-logos | native | 2 | built |
 | power-profiles-daemon | power-profiles-daemon | rebuild (Ubuntu) | 0.30-2+aurora2 | built |
 | upower-aurora | upower | rebuild (Debian) | 1.91.5-1+aurora1 | built |
@@ -95,11 +96,11 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 
 | alarm-aurora | Ubuntu recipe | Kind | Version | Status |
 | --- | --- | --- | --- | --- |
-| networkmanager-aurora | network-manager | rebuild (Ubuntu) | 1.54.3-2ubuntu3.1+aurora1 | built |
+| networkmanager-aurora | network-manager | rebuild (Ubuntu) | 1.54.3-2ubuntu3.2+aurora1 | built |
 | iwd-aurora | iwd | rebuild (Ubuntu) | 3.10-1ubuntu1+aurora1 | built |
 | udisks2 | udisks2 | rebuild (Ubuntu) | 2.10.91-1ubuntu2.1+aurora1 | built |
 | docker | docker.io | rebuild (Ubuntu) | 28.5.2+dfsg4-5+aurora1 | built |
-| firefox | firefox | rebuild (Debian unstable) | 162.0-1+aurora2 | built (native `.deb`, arm64) |
+| firefox | firefox | rebuild (Debian unstable) | 162.0.2-1+aurora1 | built (native `.deb`, arm64) |
 | gtk2 | gtk+2.0 | ubuntu | - | ubuntu |
 | aurora-system-fixes | aurora-system-fixes | native | 1.17 | built |
 | aurora-keep-config | | n/a | | n/a: dpkg keeps edited conffiles |
