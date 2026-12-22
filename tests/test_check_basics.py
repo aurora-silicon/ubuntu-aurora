@@ -284,6 +284,23 @@ class CheckBasicsTests(unittest.TestCase):
 
     # GL selection
 
+    def test_unattended_upgrades_must_leave_our_builds_alone(self):
+        status = 'Package: libnm0\nStatus: install ok installed\nVersion: 1.54.3-2ubuntu3.1+aurora1\n\n' \
+                 'Package: gir1.2-nm-1.0\nStatus: install ok installed\nVersion: 1.54.3-2ubuntu3.1+aurora1\n\n' \
+                 'Package: libgbm1\nStatus: install ok installed\nSource: mesa\nVersion: 27.0.0~devel.1-1\n\n' \
+                 'Package: curl\nStatus: install ok installed\nVersion: 8.1\n'
+        config = (ROOT / 'packages/aurora-archive-keyring/52aurora-unattended-upgrades').read_text()
+
+        def installed(root):
+            write(root / 'var/lib/dpkg/status', status)
+        self.assert_fails('gnome', installed, 'does not name gir1.2-nm-1.0, libgbm1, libnm0')
+        self.fresh()
+
+        def protected(root):
+            installed(root)
+            write(root / 'etc/apt/apt.conf.d/52aurora-unattended-upgrades', config)
+        self.assert_passes('gnome', protected)
+
     def test_global_gl_selector_fails(self):
         self.assert_fails('gnome', lambda root: write(root / 'etc/environment',
                           'MESA_LOADER_DRIVER_OVERRIDE="zink"\n'), 'global MESA_LOADER_DRIVER_OVERRIDE')
