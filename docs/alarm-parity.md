@@ -31,6 +31,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | fex-emu (+fex-emu-steam) | fex-emu | upstream | 2610+git202612121133.83f95809e5b-1 | built |
 | aurora-steam-native (steam) | aurora-steam-native | upstream | 1:0+git202612121023.d435b60da69-1 | built |
 | aurora-proton | aurora-proton | native (network, native-only) | 11.9+aurora6 | built (native arm64 CI) |
+| steam-devices | steam-installer | rebuild (Debian) | 1:1.0.0.87~ds-3+aurora1 | built (steam-devices only) |
 
 ## Audio and speaker safety
 

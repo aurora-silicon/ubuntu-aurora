@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -11,7 +11,8 @@
+ 	dh $@
+ 
+ override_dh_auto_configure:
+-ifeq ($(filter amd64 i386,$(DEB_HOST_ARCH)),)
++# On arm64 only steam-devices is built, which is Architecture: all.
++ifeq ($(filter amd64 i386 arm64,$(DEB_HOST_ARCH)),)
+ 	@echo "error: $(DEB_HOST_ARCH) is not a supported architecture"
+ 	@exit 1
+ endif

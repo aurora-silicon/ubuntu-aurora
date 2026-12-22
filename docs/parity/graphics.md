@@ -306,14 +306,21 @@ The template's hint for a kernel without 4 KiB pages names Debian's
 update-grub. Dependencies mapped to Debian: aurora-userpages, fex-emu,
 libgtk2.0-0t64, libibus-1.0-5, lsof, python3; Recommends
 mesa-aurora-fex-guest, mesa-vulkan-drivers, python3-gi, gir1.2-gtk-4.0,
-gir1.2-adw-1, libnotify-bin. steam depends on aurora-gamemode, python3 and
-systemd and conflicts with Debian's steam-installer and steam-launcher (same
+gir1.2-adw-1, libnotify-bin. steam depends on aurora-gamemode, kmod, python3,
+steam-devices (udev rules for game controllers and `/dev/uinput`) and systemd,
+loads uinput when it is installed so controllers work before the next boot, and
+conflicts with Debian's steam-installer and steam-launcher (same
 /usr/share/applications/steam.desktop; they are x86 only). Epoch 1, as
 alarm-aurora's: steam-devices declares relations on `steam (<< 1.0.0.51-1~)`,
 which an unversioned 0+git would match. alarm-aurora's checks: the filled-in
 template (bash -n, no placeholder left, the userpages and lib lines) in every
 build; desktop-file-validate and the three tests when tests run (not in
 cross builds). The tests were also run on the build host and pass.
+
+steam-devices is rebuilt from Debian's steam-installer source, which refuses to
+build on arm64 although steam-devices is Architecture: all. Ubuntu 26.04 has
+1:1.0.0.85~ds-2build1 in multiverse, which our images do not enable, without the
+rules for 8BitDo, Joy-Con and DualSense Edge controllers.
 
 ## aurora-proton
 
