@@ -199,6 +199,9 @@ def check_wallpaper(root, profile):
         # plasma-workspace-wallpapers adds two dozen.
         if len(packages) < 8:
             return "Plasma's wallpapers (plasma-workspace-wallpapers) are missing"
+        # Without it Plasma falls back to KDE's own wallpaper and theme.
+        if not root.path('/usr/share/plasma/look-and-feel/org.kubuntu.desktop/contents/defaults').is_file():
+            return "Kubuntu's default Plasma look (kubuntu-settings-desktop) is missing"
     return None
 
 
