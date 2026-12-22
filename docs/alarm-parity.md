@@ -55,13 +55,13 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 
 | alarm-aurora | Ubuntu recipe | Kind | Version | Status |
 | --- | --- | --- | --- | --- |
-| mutter-aurora | mutter | rebuild (Ubuntu) | 50.1-0ubuntu2.5+aurora1 | built |
+| mutter-aurora | mutter | rebuild (Ubuntu) | 50.1-0ubuntu2.5+aurora2 | built |
 | gnome-settings-daemon-aurora | gnome-settings-daemon | rebuild (Ubuntu) | 50.0-1ubuntu1+aurora1 | built |
 | gnome-control-center-aurora | gnome-control-center | rebuild (Ubuntu) | 1:50.3-0ubuntu0.2+aurora1 | built |
 | iio-sensor-proxy-aurora | iio-sensor-proxy | rebuild (Ubuntu) | 3.8-1+aurora1 | built |
 | plymouth | plymouth | rebuild (Ubuntu) | 24.004.60+git20250831.4a3c171d-0ubuntu8+aurora1 | built |
 | plymouth-theme-aurora | plymouth-theme-aurora | native | 2 | built |
-| aurora-gnome-topbar | aurora-gnome-topbar | native | 3 | built |
+| aurora-gnome-topbar | aurora-gnome-topbar | native | 4 | built |
 | aurora-logos | aurora-logos | native | 2 | built |
 | power-profiles-daemon | power-profiles-daemon | rebuild (Ubuntu) | 0.30-2+aurora2 | built |
 | upower-aurora | upower | rebuild (Debian) | 1.91.5-1+aurora1 | built |

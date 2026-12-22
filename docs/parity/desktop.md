@@ -17,7 +17,7 @@ ones was a cross build (`build-package --cross`) on amd64.
 | gnome-settings-daemon-aurora | gnome-settings-daemon | gnome-settings-daemon, gnome-settings-daemon-common, gnome-settings-daemon-dev | rebuild | 51.0-2+aurora2 | recipe (source prepared + unit tests passed; arm64 CI build pending) |
 | plymouth | plymouth | plymouth, plymouth-themes, plymouth-label, plymouth-x11, libplymouth5, libplymouth-dev | rebuild | 26.134.222-1+aurora1 | built (cross) |
 | plymouth-theme-aurora | plymouth-theme-aurora | plymouth-theme-aurora (all) | native | 1 | built (emulated) |
-| aurora-gnome-topbar | aurora-gnome-topbar | aurora-gnome-topbar (all) | native | 3 | built (GDM user `gdm`; installed by `ubuntu-gnome`) |
+| aurora-gnome-topbar | aurora-gnome-topbar | aurora-gnome-topbar (all) | native | 4 | built (GDM user `gdm`; installed by `ubuntu-gnome`) |
 | aurora-logos | aurora-logos | aurora-logos (all) | native | 1 | built |
 | power-profiles-daemon | power-profiles-daemon | power-profiles-daemon | rebuild | 0.30-2+aurora2 | recipe (emulated build pending) |
 | upower-aurora | upower | upower, libupower-glib3, libupower-glib-dev, gir1.2-upowerglib-1.0, upower-doc, upower-tests | rebuild | 1.91.5-1+aurora2 | built (cross) |
@@ -119,6 +119,12 @@ Note: fedora-aurora's 50.6 also carries upstream 13ed6cae ("wayland/touch: Do
 not crash on empty focus surface"), which alarm-aurora gets from 51.1. Debian's
 51.0 lacks it (the patch applies), but alarm-aurora does not carry it and it
 only concerns touchscreens, so it is not carried here.
+
+Ubuntu 26.04's mutter 50.1 also carries fedora-aurora's external-monitor VRR
+patch (`0011`, keep VRR as the user set it and hold an external desktop at the
+mode's highest rate). Its context is regenerated from Ubuntu's tree, since dpkg-source applies with fuzz 0. It exports one new
+symbol, `clutter_frame_clock_set_hold_max_refresh_rate`, so `packaging.patch`
+adds it to `debian/libmutter-18-0.symbols` for `DPKG_GENSYMBOLS_CHECK_LEVEL = 4`.
 
 ## gnome-settings-daemon
 
