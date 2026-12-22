@@ -17,3 +17,10 @@ Explanation: profiles and daemon do not carry Aurora's protection.
 Package: asahi-audio alsa-ucm-conf-asahi speakersafetyd
 Pin: release o=Ubuntu
 Pin-Priority: -1
+
+Explanation: Ubuntu's firefox package only installs the snap, and its version
+Explanation: is always higher. It must not replace Aurora's Firefox when
+Explanation: Aurora's package list is missing, such as after a failed update.
+Package: firefox
+Pin: release o=Ubuntu
+Pin-Priority: -1
