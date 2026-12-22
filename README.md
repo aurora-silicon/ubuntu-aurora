@@ -83,7 +83,7 @@ sudo AURORA_ARCHIVE_KEY=$PWD/packages/aurora-archive-keyring/keys/development.as
   - the login screen (`gdm-password`), the console login, `su` and ssh ask for the password;
   - a short power-button press suspends or is ignored, and a long press powers off;
 - no ssh unit enabled and no unit file or drop-in marked executable;
-- clean apt configuration following `https://aurorasilicon.org/ubuntu-aurora/<channel>` with `o=Aurora Silicon` pinned above 990 and below 1000, `Check-Valid-Until` enabled, and no leftover build-time files (`aurora-build.sources`, `aurora-build.gpg`, `99mmdebstrap`, `/usr/sbin/policy-rc.d`, or cached `/var/cache/apt/archives/*.deb`);
+- clean apt configuration following `https://aurorasilicon.org/ubuntu-aurora/<channel>` with `o=Aurora Silicon`, based on Ubuntu, pinned above 990 and below 1000, `Check-Valid-Until` enabled, and no leftover build-time files (`aurora-build.sources`, `aurora-build.gpg`, `99mmdebstrap`, `/usr/sbin/policy-rc.d`, or cached `/var/cache/apt/archives/*.deb`);
 - a clean ext4 `boot.img` (`e2fsck -fn`) with a non-empty `/boot/grub/grub.cfg` and GRUB confined to finding `/boot` by filesystem UUID on the startup disk only.
 
 ## The apt repository
