@@ -1,0 +1,15 @@
+{
+  "source": "steam-installer",
+  "version": "1:1.0.0.87~ds-3+aurora1",
+  "kind": "rebuild",
+  "debian": {
+    "source": "steam-installer",
+    "version": "1:1.0.0.87~ds-3",
+    "archive": "debian"
+  },
+  "changes": "Build steam-devices on arm64, for Aurora's steam.",
+  "alarm": [
+    "steam-devices"
+  ],
+  "notes": "Only steam-devices (Architecture: all) is built: the source's other packages are amd64 and i386. Ubuntu 26.04 has 1:1.0.0.85~ds-2build1 in multiverse, which our images do not enable, without the rules for 8BitDo, Joy-Con and DualSense Edge controllers. Debian moves Valve's rule for every Cypress USB ID (used by Flydigi) to an example file, because it also matches keyboards."
+}
