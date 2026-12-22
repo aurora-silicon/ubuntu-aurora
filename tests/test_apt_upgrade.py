@@ -95,8 +95,12 @@ def build_candidate_packages(kernel_version: str, kernel_control_text: str, aura
 
     uboot_control = (ROOT / 'packages/uboot-aurora/debian/control').read_text()
     uboot = next(s for s in parse_control_stanzas(uboot_control) if s.get('Package') == 'uboot-aurora')
+    # Only aura's U-Boot relation: the simulation has no update-aura.
+    aura_control = (ROOT / 'packages/aura/debian/control').read_text()
+    aura = next(s for s in parse_control_stanzas(aura_control) if s.get('Package') == 'aura')
+    aura_uboot = [d.strip() for d in aura['Depends'].split(',') if d.split()[:1] == ['uboot-aurora']]
     for pkg, ver, control in (
-        ('aura', aura_version, {}),
+        ('aura', aura_version, {'Depends': ', '.join(aura_uboot)}),
         ('uboot-aurora', uboot_version, uboot),
     ):
         stanzas.append(format_stanza({
