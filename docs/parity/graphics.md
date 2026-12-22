@@ -14,6 +14,7 @@ packages. Debian versions are testing's at snapshot 20261120T000000Z.
 | avd-fw | avd-fw → same (Architecture: all) | upstream (avd-fw pin) | 0.1.aurora4-1 | built (cross); all eight images match the clang 22 hash manifest |
 | fex-emu, fex-emu-steam | fex-emu → fex-emu, fex-emu-config, fex-emu-steam | upstream (`{"git": "fex-emu", "submodules": true}`) | 2610+git202611061239.0c08727ae4c-1 | built (cross: fex-emu and fex-emu-steam; fex-emu-config is native-only) |
 | aurora-steam-native, steam | aurora-steam-native → aurora-steam-native, steam (Architecture: all) | upstream (aurora-steam-native pin) | 1:0+git202610301134.c06f610e360-1 | built (cross); its three tests pass on the build host |
+| aurora-proton | aurora-proton → aurora-proton (arm64) | native (network, native-only) | 11.9+aurora6 | built (native arm64 CI) |
 
 ## mesa
 
@@ -313,6 +314,38 @@ which an unversioned 0+git would match. alarm-aurora's checks: the filled-in
 template (bash -n, no placeholder left, the userpages and lib lines) in every
 build; desktop-file-validate and the three tests when tests run (not in
 cross builds). The tests were also run on the build host and pass.
+
+## aurora-proton
+
+debian-aurora's `aurora-proton` 11.9+aurora6 with the same pinned inputs
+(native arm64 build only, `"network": true`, `"cross": false`). During the
+native arm64 build, `debian/fetch-inputs.py` fetches and SHA-256-verifies
+every pinned upstream archive recorded in `debian/inputs.json` and
+`sources.json["aurora-proton"]`: GE-Proton11-9 (source and binary release for
+ABI checks), Valve Wine `981e2f0b`, Wine-Staging `6cc805ea`, Vulkan-Docs
+`v1.4.357` `vk.xml`/`video.xml`, `llvm-mingw-20261117-ucrt-ubuntu-22.04-aarch64`,
+`aurora-silicon/fex` `735512b5` (its own pin, with `fex-emu`'s 10 submodules),
+`vkd3d-proton` `bfdb811c` (plus 6 submodules), DXVK `71ec7b5b` and `aurora-steam-native`
+(for the nine ntdll patches, both DXVK fixes and all 18 Borealis `vkd3d-*.patch` patches plus GE's swapchain-drain patch).
+
+The build produces and ABI-verifies against GE-Proton11-9's originals:
+- Unix `ntdll.so` and ARM64X `ntdll.dll` from the same prepared Wine tree
+- `winepulse.so` (8ch cap)
+- `win32u.so` (Vulkan VR extension guard)
+- `libarm64ecfex.{dll,so}` and `libwow64fex.{dll,so}`
+- ARM64X DXVK (D3D8, D3D9, D3D10Core, D3D11 and DXGI) with GE’s ten patches followed by event-query routing and storage allocation fixes
+- ARM64X `d3d12.dll` and `d3d12core.dll` (Borealis vkd3d-proton with ROV sample interlock)
+
+Debhelper stripping, dwz, hardening, LTO, makeshlibs and shlibdeps are
+disabled so the verified ELF/PE bytes are packaged verbatim; runtime library
+dependencies (`libasound2t64`, `libpulse0`, `libudev1`, `libstdc++6`,
+`libgcc-s1`, `libc6`) and the Borealis ROV Mesa floor
+(`mesa-vulkan-drivers (>= 27.0.0~devel.202612170351.26d1e3a6869)`) are
+declared explicitly in `debian/control`. At first launch, `prepare-proton.py`
+downloads GE-Proton11-9 per user, verifies its SHA-256, installs all fifteen
+verified replacements, applies the build-verified ARM64X import thunk
+hotpatches (`arm64x.py`), and prunes uninstalled revisions under the launcher
+use lease.
 
 ## Build notes
 

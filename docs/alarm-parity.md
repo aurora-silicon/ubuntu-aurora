@@ -30,6 +30,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | avd-fw | avd-fw | upstream | 0.1.aurora4-4 | built |
 | fex-emu (+fex-emu-steam) | fex-emu | upstream | 2610+git202612121133.83f95809e5b-1 | built |
 | aurora-steam-native (steam) | aurora-steam-native | upstream | 1:0+git202612121023.d435b60da69-1 | built |
+| aurora-proton | aurora-proton | native (network, native-only) | 11.9+aurora6 | built (native arm64 CI) |
 
 ## Audio and speaker safety
 
