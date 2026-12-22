@@ -1,12 +1,12 @@
 {
   "source": "ksystemstats",
-  "version": "6.6.7-0ubuntu0.1+aurora1",
+  "version": "6.6.7-0ubuntu0.1+aurora2",
   "kind": "rebuild",
   "debian": {
     "source": "ksystemstats",
     "version": "6.6.7-0ubuntu0.1"
   },
-  "changes": "Add Apple Silicon AGX GPU monitoring (usage, VRAM, frequency, temperature, power via agx_stats, gpu_memory, and macsmc_hwmon) and CPU cluster/die temperature sensors (macsmc_hwmon / apple_pmp) across M1-M5 and Neo (the same patch as alarm-aurora, fedora-aurora, and nixos-aurora).",
+  "changes": "Show the GPU of M3 and newer Macs in System Monitor: its driver is named drm_aurora, which the Apple GPU plugin did not know.",
   "alarm": [
     "ksystemstats"
   ]
