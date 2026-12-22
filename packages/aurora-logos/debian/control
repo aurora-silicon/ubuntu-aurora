@@ -11,11 +11,11 @@ Package: aurora-logos
 Architecture: all
 Multi-Arch: foreign
 Depends: hicolor-icon-theme, ${misc:Depends}
-Replaces: desktop-base
+Replaces: desktop-base, kubuntu-settings-desktop
 Description: Aurora desktop icons and Plasma distribution artwork
  The Aurora logo as the aurora-logo-icon and start-here icons of the hicolor
  theme and as /usr/share/pixmaps/system-logo-white.png, and the Plasma
  About this System branding (/etc/xdg/kcm-about-distrorc).
  .
- Debian's desktop-base ships its own kcm-about-distrorc; this package takes
- that file over.
+ desktop-base and kubuntu-settings-desktop ship their own kcm-about-distrorc;
+ this package takes that file over.

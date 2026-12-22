@@ -1,6 +1,6 @@
 {
   "source": "aurora-logos",
-  "version": "2",
+  "version": "3",
   "kind": "native",
   "changes": "Aurora's desktop icons (aurora-logo-icon and start-here in hicolor, system-logo-white.png) and the About this System branding, as alarm-aurora's aurora-logos installs them.\nAbout this System names the system \"Aurora, based on Debian testing\".",
   "alarm": ["aurora-logos"],
