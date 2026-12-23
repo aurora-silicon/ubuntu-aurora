@@ -45,6 +45,7 @@ The build follows `alarm-aurora` and `debian-aurora`'s `scripts/build-image` ste
 ### Locale, accounts, and GDM/Touch ID
 
 - The default `en_US.UTF-8` locale is written to both `/etc/default/locale` (PAM) and `/etc/locale.conf` (systemd).
+- `build-image` writes `/etc/gnome-initial-setup/vendor.conf` with `skip=ubuntu_pro`: that page of Ubuntu's first setup preselects "Enable" and then asks for an Ubuntu account.
 - A system `wheel` group is created for `aurora-firstboot`, `root` is locked, and `/etc/default/useradd` sets `SHELL=/bin/bash`.
 - `aurora-system-fixes` carries a drop-in for `gnome-initial-setup-copy-worker.service` pointing `--src` at `/run/gdm3/home/gnome-initial-setup` (Ubuntu `gdm3` 50.3 path) and overrides Ubuntu's `10_ubuntu-settings.gschema.override` with `power-button-action='suspend'` so Touch ID does not pop up a power-off dialog.
 

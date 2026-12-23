@@ -167,6 +167,7 @@ class CheckBasicsTests(unittest.TestCase):
                   "<key name=\"favorite-apps\" type=\"as\">\n<default>\n[ 'firefox_firefox.desktop', 'org.gnome.Nautilus.desktop' ]\n</default>")
             write(u / 'share/glib-2.0/schemas/95_aurora-dock.gschema.override',
                   "[org.gnome.shell]\nfavorite-apps=['firefox.desktop', 'org.gnome.Nautilus.desktop']\n")
+            write(root / 'etc/gnome-initial-setup/vendor.conf', '[pages]\nskip=ubuntu_pro\n')
         if profile == 'kde':
             write(u / 'bin/konsole', mode=0o755)
             write(u / 'share/applications/org.kde.konsole.desktop')
@@ -398,6 +399,16 @@ class CheckBasicsTests(unittest.TestCase):
             write(root / 'usr/share/glib-2.0/schemas/10_session.gschema.override',
                   "[org.gnome.shell:ubuntu]\nfavorite-apps = [ 'firefox_firefox.desktop' ]\n")
         self.assert_fails('gnome', mutate, 'org.gnome.shell:ubuntu')
+
+    def test_setup_without_a_page_list_fails(self):
+        def mutate(root):
+            (root / 'etc/gnome-initial-setup/vendor.conf').unlink()
+        self.assert_fails('gnome', mutate, 'Ubuntu Pro page')
+
+    def test_setup_with_the_ubuntu_pro_page_fails(self):
+        def mutate(root):
+            write(root / 'etc/gnome-initial-setup/vendor.conf', '[pages]\nskip=software\n')
+        self.assert_fails('gnome', mutate, 'Ubuntu Pro page')
 
     def test_missing_plasma_wallpapers_fails(self):
         def mutate(root):

@@ -228,6 +228,9 @@ if [[ $desktop == gnome ]]; then
   chroot "$mountroot" glib-compile-schemas /usr/share/glib-2.0/schemas
   [[ $(chroot "$mountroot" env GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get org.gnome.shell favorite-apps) == "$dock" ]] ||
     { echo 'The default dock was not set' >&2; exit 1; }
+  # Ubuntu's setup preselects "Enable Ubuntu Pro", and Next then asks for a code
+  # from an Ubuntu account. The image leaves Pro's services off, so skip the page.
+  install -Dm644 /dev/stdin "$mountroot/etc/gnome-initial-setup/vendor.conf" <<< $'[pages]\nskip=ubuntu_pro'
 fi
 # Aurora's builds replaced Debian's: the speaker stack, Mesa and the rest.
 for package in alsa-ucm-conf-aurora aurora-audio linux-image-aurora update-aura; do
