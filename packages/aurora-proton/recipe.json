@@ -1,10 +1,10 @@
 {
   "source": "aurora-proton",
-  "version": "11.9+aurora6",
+  "version": "11.9+aurora7",
   "kind": "native",
   "network": true,
   "cross": false,
-  "changes": "First Ubuntu package, built from the same pinned inputs as debian-aurora's 11.9+aurora6: GE-Proton11-9 with Aurora's Wine, FEX, DXVK and vkd3d-proton fixes for native ARM64 Steam.",
+  "changes": "First Ubuntu package, built from the same pinned inputs as aurora-silicon/fex 3ad7fcdbd2e (matching fex-emu): GE-Proton11-9 with Aurora's Wine, FEX, DXVK and vkd3d-proton fixes for native ARM64 Steam.",
   "alarm": [
     "aurora-proton"
   ],

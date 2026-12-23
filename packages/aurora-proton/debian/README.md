@@ -8,7 +8,7 @@ ARM64X DXVK, the attributed LGPL SVE/SME signal-record guard, licences and pinne
 metadata. It rebuilds `ntdll.dll`, `ntdll.so`, `winepulse.so` and `win32u.so` after GE's complete
 Wine-Staging and Wine patch preparation (including the `win32u` Vulkan VR
 extension NULL-`getenv` guard from `aurora-steam-native`), and builds the FEX Wine DLL + Unix
-library pairs from FEX `735512b55870`, the commit debian-aurora uses. The host
+library pairs from FEX `3ad7fcdbd2e5`, the commit debian-aurora uses. The host
 `fex-emu` package has its own pin, because Proton loads these libraries inside
 Wine instead of using the host emulator.
 
