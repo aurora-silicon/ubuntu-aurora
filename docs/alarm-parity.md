@@ -30,6 +30,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | avd-fw | avd-fw | upstream | 0.1.aurora4-4 | built |
 | fex-emu (+fex-emu-steam) | fex-emu | upstream | 2610+git202612121133.83f95809e5b-1 | built |
 | aurora-steam-native (steam) | aurora-steam-native | upstream | 1:0+git202612121023.d435b60da69-1 | built |
+| aurora-proton | aurora-proton | native (network, native-only) | 11.9+aurora6 | built (native arm64 CI) |
 
 ## Audio and speaker safety
 
@@ -61,7 +62,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | iio-sensor-proxy-aurora | iio-sensor-proxy | rebuild (Ubuntu) | 3.8-1+aurora1 | built |
 | plymouth | plymouth | rebuild (Ubuntu) | 24.004.60+git20250831.4a3c171d-0ubuntu8+aurora1 | built |
 | plymouth-theme-aurora | plymouth-theme-aurora | native | 2 | built |
-| aurora-gnome-topbar | aurora-gnome-topbar | native | 4 | built |
+| aurora-gnome-topbar | aurora-gnome-topbar | native | 5 | built |
 | aurora-logos | aurora-logos | native | 2 | built |
 | power-profiles-daemon | power-profiles-daemon | rebuild (Ubuntu) | 0.30-2+aurora2 | built |
 | upower-aurora | upower | rebuild (Debian) | 1.91.5-1+aurora1 | built |
@@ -99,7 +100,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | iwd-aurora | iwd | rebuild (Ubuntu) | 3.10-1ubuntu1+aurora1 | built |
 | udisks2 | udisks2 | rebuild (Ubuntu) | 2.10.91-1ubuntu2.1+aurora1 | built |
 | docker | docker.io | rebuild (Ubuntu) | 28.5.2+dfsg4-5+aurora1 | built |
-| firefox | firefox | rebuild (Debian unstable) | 162.0-1+aurora2 | built (native `.deb`, arm64) |
+| firefox | firefox | rebuild (Debian unstable) | 162.0.2-1+aurora1 | built (native `.deb`, arm64) |
 | gtk2 | gtk+2.0 | ubuntu | - | ubuntu |
 | aurora-system-fixes | aurora-system-fixes | native | 1.17 | built |
 | aurora-keep-config | | n/a | | n/a: dpkg keeps edited conffiles |
