@@ -12,7 +12,7 @@ default paths, so this file only changes what differs from Fedora:
 - GRUB boots with the device tree U-Boot hands it, so there is no /boot/dtb
   link or /boot/dtb-<release> copy to keep (as on Arch);
 - apt removes packages, so the refusal names `apt remove`;
-- GRUB boots the newest Aurora kernel (*-aurora) first even when a kernel
+- GRUB boots the newest Aurora kernel (*-aurora<N> or *-aurora) first even when a kernel
   of another flavour, such as an Asahi kernel kept for recovery after an
   upgrade from Asahi Debian or Ubuntu, has a higher version
   (/etc/default/grub.d/49-aurora-kernel-first.cfg sets GRUB_TOP_LEVEL), so
@@ -36,6 +36,17 @@ Refused = bootchain.Refused
 _DNF = re.compile(r"`sudo dnf remove ((?:'[^']*'(?: |(?=`)))+)`")
 
 
+def _newest_aurora(names):
+    """The kernel the drop-in promotes: the last one in its `sort -V`.
+
+    `~` sorts before everything, so 7.5.0-rc1-aurora1 is older than 7.5.0-aurora1.
+    """
+    keys = {name.replace('-rc', '~rc', 1): name for name in names}
+    return keys[subprocess.run(['sort', '-V'], input='\n'.join(keys), check=True, text=True,
+                               stdout=subprocess.PIPE, env={**os.environ, 'LC_ALL': 'C'}
+                               ).stdout.splitlines()[-1]]
+
+
 class DebianUpdate(bootchain.Update):
     def __init__(self, root=Path('/'), env=None, allow_downgrade=False):
         super().__init__(root, env, allow_downgrade)
@@ -44,10 +55,14 @@ class DebianUpdate(bootchain.Update):
 
     def boot_menu(self, images):
         menu = super().boot_menu(images)
-        aurora = [entry for entry in menu if entry[1].endswith('-aurora')]
-        if aurora and menu[0] is not aurora[0]:
-            menu.remove(aurora[0])
-            menu.insert(0, aurora[0])
+        # Like the drop-in, skip a kernel whose initrd is not there (yet).
+        aurora = {entry[1]: entry for entry in menu if re.search(r'-aurora[0-9]*$', entry[1])
+                  and self.path(f'/boot/initrd.img-{entry[1]}').exists()}
+        if aurora:
+            # The drop-in's own order: grub_vercmp puts 7.3.0-10-aurora after 7.3.0-aurora1.
+            newest = aurora[_newest_aurora(aurora)]
+            menu.remove(newest)
+            menu.insert(0, newest)
         return menu
 
     def plan(self):
@@ -104,8 +119,9 @@ class DebianUpdate(bootchain.Update):
                     raise Refused('Stage 2 read-back failed')
                 if previous is not None:
                     bootchain.replace_file(target.with_name(target.name + '.old'), previous)
-                os.replace(staged, target)
-                bootchain.sync_dir(target.parent)
+                with bootchain.keep_open(target):
+                    os.replace(staged, target)
+                    bootchain.sync_renamed(target)
             finally:
                 staged.unlink(missing_ok=True)
         elif (unloaded := self.stage1_hold(target)):
