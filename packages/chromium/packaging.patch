@@ -1,0 +1,55 @@
+--- a/debian/control
++++ b/debian/control
+@@ -38,11 +38,9 @@
+  bison,
+  nodejs:any,
+  node-rollup-plugin-terser:native,
+- node-typescript (>= 6.0.0),
++ node-typescript,
+  rollup,
+  esbuild:native,
+- esbuild-wasm,
+- tsx,
+  xz-utils,
+  xcb-proto,
+  xfonts-base,
+@@ -119,8 +117,11 @@
+  chromium-shell,
+  chromium-driver,
+ Provides:
++ chromium-browser,
+  www-browser,
+  gnome-www-browser,
++Replaces:
++ chromium-browser,
+ Breaks:
+  chromium-lwn4chrome (<= 1.0-2),
+  chromium-tt-rss-notifier (<= 0.5.2-2),
+--- a/debian/chromium.links
++++ b/debian/chromium.links
+@@ -1 +1,2 @@
+ usr/share/icons/hicolor/48x48/apps/chromium.png usr/share/pixmaps/chromium.png
++usr/bin/chromium usr/bin/chromium-browser
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -71,7 +71,8 @@
+ system/python.patch
+ system/tsc.patch
+ system/tsc2.patch
+-system/node-ts.patch
++# Aurora: Ubuntu 26.04 ships Node.js 22.22 (native .ts strip-types) without tsx
++#system/node-ts.patch
+ 
+ #llvm-19/static-assert.patch
+ #llvm-19/clang-19-crash.patch
+--- a/debian/rules
++++ b/debian/rules
+@@ -255,7 +255,7 @@
+ 		cp -ra /usr/lib/$(DEB_BUILD_MULTIARCH)/nodejs/esbuild third_party/devtools-frontend/src/node_modules/; \
+ 	elif [ -e /usr/share/nodejs/esbuild ]; then \
+ 		cp -ra /usr/share/nodejs/esbuild third_party/devtools-frontend/src/node_modules/; \
+-	else \
++	elif [ -e /usr/share/nodejs/esbuild-wasm ]; then \
+ 		cp -ra /usr/share/nodejs/esbuild-wasm third_party/devtools-frontend/src/node_modules/esbuild; \
+ 	fi;
+ 	#cp debian/esbuild/root/usr/bin/esbuild third_party/devtools-frontend/src/third_party/esbuild/esbuild

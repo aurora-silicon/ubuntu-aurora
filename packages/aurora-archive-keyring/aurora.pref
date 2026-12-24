@@ -24,3 +24,10 @@ Explanation: Aurora's package list is missing, such as after a failed update.
 Package: firefox
 Pin: release o=Ubuntu
 Pin-Priority: -1
+
+Explanation: Ubuntu's chromium-browser package only installs the strict snap,
+Explanation: which cannot load Aurora's Mesa or libva-v4l2-request driver and
+Explanation: carries epoch 2:. Keep it from replacing Aurora's .deb.
+Package: chromium chromium-browser
+Pin: release o=Ubuntu
+Pin-Priority: -1

@@ -9,6 +9,7 @@ Unattended-Upgrade::Package-Blacklist {
   "alsa-utils$";
   "asahi-scripts$";
   "cbindgen$";
+  "chromium";
   "ddcutil$";
   "docker(-doc|\.io)$";
   "ead$";
