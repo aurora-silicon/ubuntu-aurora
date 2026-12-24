@@ -1,0 +1,18 @@
+{
+  "source": "chromium",
+  "version": "156.0.8078.159-1+aurora1",
+  "kind": "rebuild",
+  "debian": {
+    "archive": "debian",
+    "source": "chromium",
+    "version": "156.0.8078.159-1",
+    "suite": "unstable",
+    "snapshot": "20261219T203502Z"
+  },
+  "cross": false,
+  "changes": "Rebuild Debian unstable's Chromium 156.0.8078.159-1 as a native Ubuntu .deb with arm64 VA-API enabled (use_vaapi=true, use_av1_hw_decoder=true) so apt install chromium / chromium-browser installs an AVD-capable browser instead of Ubuntu's strict snap.\nProvide and replace Ubuntu's snap-wrapper chromium-browser package and ship a /usr/bin/chromium-browser symlink (packaging.patch).\nAdjust Debian's node-typescript/esbuild-wasm/tsx build dependencies for Ubuntu 26.04 (packaging.patch): Ubuntu 26.04 ships node-typescript 5.2.2, native esbuild 0.27.2, and Node.js 22.22 (native TypeScript execution).",
+  "alarm": [
+    "chromium"
+  ],
+  "notes": "Ubuntu's chromium-browser package (2:1snap1-0ubuntu4, Provides: chromium) installs a strict snap whose gpu-2604-wrapper mounts stock mesa-2604, hiding Aurora's Mesa and libva-v4l2-request driver, and snapd has no /dev/media* interface. Debian unstable's chromium builds arm64 with use_vaapi=true, use_v4l2_codec=true, use_av1_hw_decoder=true and 64 KiB alignment, and ships orig-pre-gen.tar.xz. Paired with Pin-Priority: -1 for Ubuntu's chromium/chromium-browser in aurora-archive-keyring and /etc/chromium.d/90-aurora-vaapi in aurora-system-fixes. Built natively on 30/32-core arm64 runners (~55,000 targets; ~45-75 min)."
+}

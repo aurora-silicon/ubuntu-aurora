@@ -14,7 +14,7 @@ NAMESPACE_LABEL = 'namespace-profile-linux-arm64-8x16'
 # The long builds use the 32-core size. The 8-core label stays valid for them:
 # older builds have it.
 NAMESPACE_LARGE_LABEL = 'nscloud-ubuntu-24.04-arm64-32x64'
-NAMESPACE_LARGE_PACKAGES = frozenset({'linux-aurora', 'mesa'})
+NAMESPACE_LARGE_PACKAGES = frozenset({'chromium', 'linux-aurora', 'mesa'})
 NAMESPACE_AMD64_LABEL = 'namespace-profile-linux-amd64-build'
 # Ubicloud registers single-use repository-level runners in the Default group,
 # named by their Ubicloud id. Only arm64 recipes go there.

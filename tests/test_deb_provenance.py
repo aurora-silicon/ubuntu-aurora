@@ -260,7 +260,7 @@ class ArtifactSelectionTests(unittest.TestCase):
     def test_the_32_core_size_is_accepted_only_for_the_kernel_and_mesa(self):
         large = dict(self.jobs[-1], runner_group_name='Default', runner_group_id=1, runner_name='nsc-runner-example',
                      labels=[provenance.NAMESPACE_LARGE_LABEL])
-        for package in ('linux-aurora', 'mesa'):
+        for package in ('chromium', 'linux-aurora', 'mesa'):
             job = dict(large, name=f'level0 / build ({package})')
             self.assertEqual(provenance.effective_job([job], RUN, 'level0', package, 'ubuntu-24.04-arm', True)[1],
                              'self-hosted')
