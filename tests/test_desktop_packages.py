@@ -25,6 +25,10 @@ class DesktopPackageTests(unittest.TestCase):
         self.assertNotIn('gnome-extensions-app', kde)
         self.assertNotIn('gnome-extensions-app', base)
 
+    def test_gnome_ships_showtime_video_player(self):
+        gnome = desktop_packages('gnome')
+        self.assertIn('showtime', gnome)
+
 
 if __name__ == '__main__':
     unittest.main()

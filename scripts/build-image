@@ -178,7 +178,7 @@ case $desktop in
       plasma-login-manager konsole dolphin plasma-nm firefox xdg-desktop-portal-kde plasma-setup plymouth
       plymouth-theme-aurora gamemode aurora-gamemode sddm-);;
   gnome) recommends=--install-recommends
-    packages+=(ubuntu-desktop-minimal iio-sensor-proxy gnome-extensions-app firefox gnome-backgrounds fwupd
+    packages+=(ubuntu-desktop-minimal iio-sensor-proxy gnome-extensions-app firefox showtime gnome-backgrounds fwupd
       aurora-gnome-topbar
       plymouth plymouth-theme-aurora gamemode aurora-gamemode
       ptyxis gnome-terminal- os-prober- cloud-init- kdump-tools-
@@ -218,10 +218,18 @@ until chroot "$mountroot" env DEBIAN_FRONTEND=noninteractive apt-get install -y 
 done
 rm -f "$mountroot/usr/sbin/policy-rc.d"
 if [[ $desktop == gnome ]]; then
-  # The default dock names Ubuntu's own Firefox (the snap), which Mozilla's
-  # package does not install; GNOME leaves such entries out.
+  # The default dock names Ubuntu's own Firefox (the snap) and several snaps or
+  # full-desktop apps not installed in ubuntu-desktop-minimal; replace Firefox
+  # and drop entries whose .desktop file is not installed.
   dock=$(chroot "$mountroot" env GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get org.gnome.shell favorite-apps)
-  dock=${dock//firefox_firefox.desktop/firefox.desktop}
+  dock=$(python3 -c '
+import re, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+apps = [a.replace("firefox_firefox.desktop", "firefox.desktop") for a in re.findall(r"\x27([^\x27]+)\x27", sys.argv[2])]
+kept = [a for a in apps if (root / "usr/share/applications" / a).is_file()]
+print("[" + ", ".join(repr(a) for a in kept) + "]")
+' "$mountroot" "$dock")
   [[ $dock == *"'firefox.desktop'"* ]] || { echo "Firefox is not in the default dock: $dock" >&2; exit 1; }
   printf '[org.gnome.shell]\nfavorite-apps=%s\n\n[org.gnome.shell:ubuntu]\nfavorite-apps=%s\n' "$dock" "$dock" \
     > "$mountroot/usr/share/glib-2.0/schemas/95_aurora-dock.gschema.override"

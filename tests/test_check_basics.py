@@ -163,6 +163,7 @@ class CheckBasicsTests(unittest.TestCase):
             write(u / 'share/glib-2.0/schemas/org.gnome.desktop.background.gschema.xml',
                   "<key name=\"picture-uri\" type=\"s\">\n<default>'file:///usr/share/backgrounds/gnome/adwaita-l.jxl'</default>")
             write(u / 'share/applications/firefox.desktop')
+            write(u / 'share/applications/org.gnome.Nautilus.desktop')
             write(root / 'etc/hostname', 'aurora\n')
             write(u / 'share/glib-2.0/schemas/org.gnome.shell.gschema.xml',
                   "<key name=\"favorite-apps\" type=\"as\">\n<default>\n[ 'firefox_firefox.desktop', 'org.gnome.Nautilus.desktop' ]\n</default>")
@@ -399,6 +400,12 @@ class CheckBasicsTests(unittest.TestCase):
             write(root / 'usr/share/glib-2.0/schemas/10_session.gschema.override',
                   "[org.gnome.shell:ubuntu]\nfavorite-apps = [ 'firefox_firefox.desktop' ]\n")
         self.assert_fails('gnome', mutate, 'org.gnome.shell:ubuntu')
+
+    def test_dock_with_uninstalled_entry_fails(self):
+        def mutate(root):
+            write(root / 'usr/share/glib-2.0/schemas/95_aurora-dock.gschema.override',
+                  "[org.gnome.shell]\nfavorite-apps=['firefox.desktop', 'snap-store_snap-store.desktop']\n")
+        self.assert_fails('gnome', mutate, 'snap-store_snap-store.desktop')
 
     def test_gnome_image_without_a_computer_name_fails(self):
         for name in (None, 'localhost\n', 'build_host.example\n'):
