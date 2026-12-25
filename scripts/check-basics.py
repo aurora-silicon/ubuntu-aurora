@@ -242,9 +242,13 @@ def check_dock(root):
     if not docks:
         return 'GNOME Shell has no default dock'
     for section, dock in docks.items():
-        browsers = [name for name in re.findall(r"'([^']*)'", dock) if 'firefox' in name]
+        entries = re.findall(r"'([^']*)'", dock)
+        browsers = [name for name in entries if 'firefox' in name]
         if not any(root.path(f'/usr/share/applications/{name}').is_file() for name in browsers):
             return f'Firefox is missing from the default dock ({section}): {browsers or "not listed"}'
+        missing = [name for name in entries if not root.path(f'/usr/share/applications/{name}').is_file()]
+        if missing:
+            return f'default dock ({section}) lists uninstalled apps: {", ".join(missing)}'
     return None
 
 
