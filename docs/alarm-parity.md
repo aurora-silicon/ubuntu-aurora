@@ -66,7 +66,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | aurora-logos | aurora-logos | native | 2 | built |
 | power-profiles-daemon | power-profiles-daemon | rebuild (Ubuntu) | 0.30-2+aurora2 | built |
 | upower-aurora | upower | rebuild (Debian) | 1.91.5-1+aurora1 | built |
-| kwin-aurora | kwin | rebuild (Ubuntu) | 4:6.6.7-0ubuntu0.1+aurora1 | recipe (no `ubuntu-kde` profile yet) |
+| kwin-aurora | kwin | rebuild (Ubuntu) | 4:6.6.7-0ubuntu0.1+aurora3 | recipe (no `ubuntu-kde` profile yet) |
 | kinfocenter | kinfocenter | rebuild (Ubuntu) | 4:6.6.7-0ubuntu0.1+aurora1 | recipe (no `ubuntu-kde` profile yet) |
 | plasma-setup | | n/a | | n/a: Plasma 6.7+ only (Ubuntu 26.04 ships 6.6.7 and no `ubuntu-kde` profile) |
 
