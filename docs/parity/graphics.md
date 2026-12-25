@@ -12,7 +12,7 @@ packages. Debian versions are testing's at snapshot 20261120T000000Z.
 | aurora-flatpak-gl | aurora-flatpak-gl → same | upstream (mesa-aurora pin, network) | 26.3.0~devel.202612070125.73256d5c5e0-3 | native Flatpak extension build pending |
 | libva-v4l2-request-avd | libva-v4l2-request → same | upstream (libva-v4l2-request-avd pin) | 1.3+r11.gbdb86cb-1 | built (cross) |
 | avd-fw | avd-fw → same (Architecture: all) | upstream (avd-fw pin) | 0.1.aurora4-1 | built (cross); all eight images match the clang 22 hash manifest |
-| fex-emu, fex-emu-steam | fex-emu → fex-emu, fex-emu-config, fex-emu-steam | upstream (`{"git": "fex-emu", "submodules": true}`) | 2610+git202612231842.3ad7fcdbd2e-1 | built (cross: fex-emu and fex-emu-steam; fex-emu-config is native-only) |
+| fex-emu, fex-emu-steam | fex-emu → fex-emu, fex-emu-config, fex-emu-steam | upstream (`{"git": "fex-emu", "submodules": true}`) | 2610+git202612240314.aa9bc3c5009-1 | built (cross: fex-emu and fex-emu-steam; fex-emu-config is native-only) |
 | aurora-steam-native, steam | aurora-steam-native → aurora-steam-native (arm64), steam (all) | upstream (aurora-steam-native pin) | 1:0+git202612220152.7bec4f582d9-1 | host launcher, default Proton, Remote Play and shader cache checks run in the package build, live streaming and Vulkan replay pending |
 | aurora-proton | aurora-proton → aurora-proton (arm64) | native (network, native-only) | 11.9+aurora7 | built (native arm64 CI) |
 
@@ -346,7 +346,7 @@ every pinned upstream archive recorded in `debian/inputs.json` and
 `sources.json["aurora-proton"]`: GE-Proton11-9 (source and binary release for
 ABI checks), Valve Wine `981e2f0b`, Wine-Staging `6cc805ea`, Vulkan-Docs
 `v1.4.357` `vk.xml`/`video.xml`, `llvm-mingw-20261117-ucrt-ubuntu-22.04-aarch64`,
-`aurora-silicon/fex` `3ad7fcdb` (matching `fex-emu`, with `fex-emu`'s 10 submodules),
+`aurora-silicon/fex` `aa9bc3c5` (matching `fex-emu`, with `fex-emu`'s 10 submodules),
 `vkd3d-proton` `bfdb811c` (plus 6 submodules), DXVK `71ec7b5b` and `aurora-steam-native`
 (for the nine ntdll patches, both DXVK fixes and all 18 Borealis `vkd3d-*.patch` patches plus GE's swapchain-drain patch).
 
