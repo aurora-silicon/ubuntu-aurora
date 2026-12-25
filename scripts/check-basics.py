@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Fail an image build of Aurora's Debian testing images that lacks the basics every image must have.
+"""Fail an image build of Aurora's Ubuntu 26.04 images that lacks the basics every image must have.
 
 Checked against the finished root (and, with --esp, the EFI and boot
 filesystems the installer writes). These are alarm-aurora's checks, read
@@ -767,6 +767,11 @@ def check_logos(root):
     path = root.path('/usr/share/pixmaps/system-logo-white.png')
     if not path.is_file() or path.read_bytes()[:8] != b'\x89PNG\r\n\x1a\n':
         return 'missing or invalid Aurora About logo'
+    about = root.text('/etc/xdg/kcm-about-distrorc')
+    if about is not None:
+        name = assignments(about).get('Name', '')
+        if 'Debian' in name or 'Ubuntu' not in name:
+            return f'About this System names the wrong distribution: {name!r}'
     return None
 
 

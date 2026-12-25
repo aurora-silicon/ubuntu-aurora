@@ -353,6 +353,23 @@ class CheckBasicsTests(unittest.TestCase):
         self.assert_fails('kde', lambda root: write(
             root / 'usr/share/pixmaps/system-logo-white.png', b'broken'), 'logos: FAIL')
 
+    def test_about_distrorc_names_ubuntu_not_debian(self):
+        about = (ROOT / 'packages/aurora-logos/kcm-about-distrorc').read_text()
+        self.assertIn('Name=Aurora, based on Ubuntu 26.04', about)
+        self.assertNotIn('Debian', about)
+        self.assert_fails(
+            'kde',
+            lambda root: write(root / 'etc/xdg/kcm-about-distrorc',
+                               '[General]\nName=Aurora, based on Debian testing\n'),
+            'logos: FAIL',
+        )
+        self.fresh()
+        self.assert_passes(
+            'kde',
+            lambda root: write(root / 'etc/xdg/kcm-about-distrorc',
+                               '[General]\nName=Aurora, based on Ubuntu 26.04\n'),
+        )
+
     def test_missing_terminal_fails(self):
         self.assert_fails('kde', lambda root: (root / 'usr/bin/konsole').unlink(), 'terminal: FAIL')
 
