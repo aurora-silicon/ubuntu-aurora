@@ -59,6 +59,18 @@ class ProtonDXVK(unittest.TestCase):
         self.check(**{'--coff-exports': 'Ordinal: 1\n  Name: Function\n  RVA: 0x2100\n'
                                        'Ordinal: 3\n  Name: \n  RVA: 0x2104\n'})
 
+    def test_accepts_matching_i386_machine(self):
+        def readobj(tool, mode, path):
+            defaults = {
+                '--file-headers': 'Machine: IMAGE_FILE_MACHINE_I386 (0x14C)',
+                '--coff-exports': 'Ordinal: 1\n  Name: Function\n  RVA: 0x1200\n',
+                '--coff-imports': 'Import {\n  Name: kernel32.dll\n  Symbol: Function (1)\n}',
+            }
+            return defaults[mode]
+
+        with mock.patch.object(self.verify, 'output', side_effect=readobj), mock.patch('builtins.print'):
+            self.verify.verify_graphics('ge', 'built', self.wine, self.verify.DXVK_DLLS)
+
     def test_rejects_missing_ordinal_only_export(self):
         with self.assertRaisesRegex(ValueError, 'd3d9.dll PE exports differ'):
             self.check(**{'--coff-exports': 'Ordinal: 1\n  Name: Function\n  RVA: 0x2100\n'})
@@ -122,9 +134,12 @@ class AuroraProtonRecipeTests(unittest.TestCase):
             self.assertEqual(by_name[extra['archive_file']]['url'], extra['source_url'], key)
             self.assertEqual(by_name[extra['archive_file']]['sha256'], extra['sha256'], key)
 
+        self.assertIn('https://codeload.github.com/aurora-silicon/dxvk/tar.gz/',
+                      proton_pin['extra_sources']['dxvk']['source_url'])
         self.assertEqual(inputs['dxvk_commit'], proton_pin['extra_sources']['dxvk']['commit'])
-        self.assertEqual(inputs['dxvk_patches'], ['event-query-routing', 'storage-oom'])
-        self.assertEqual(len(inputs['ge_dxvk_patches']), 10)
+        self.assertEqual(inputs['dxvk_arches'], ['aarch64-windows', 'i386-windows'])
+        self.assertEqual(inputs['dxvk_patches'], [])
+        self.assertEqual(len(inputs['ge_dxvk_patches']), 7)
         verify = load_module('verify_proton', PROTON_DIR / 'debian/verify-proton.py')
         self.assertCountEqual(inputs['dxvk_dlls'], [name + '.dll' for name in verify.DXVK_DLLS])
         for group in ('fex_submodules', 'vkd3d_submodules', 'dxvk_submodules'):
@@ -208,6 +223,7 @@ class AuroraProtonRecipeTests(unittest.TestCase):
 
             dxvk = ['d3d8.dll', 'd3d9.dll', 'd3d10core.dll', 'd3d11.dll', 'dxgi.dll']
             (source_dir / 'dxvk/aarch64-windows').mkdir(parents=True)
+            (source_dir / 'dxvk/i386-windows').mkdir(parents=True)
 
             # Build a minimal GE-Proton archive containing the expected layout.
             ge_buf = io.BytesIO()
@@ -238,7 +254,7 @@ class AuroraProtonRecipeTests(unittest.TestCase):
             ge_archive = inputs_dir / 'GE-Proton11-9-aarch64.tar.gz'
             ge_archive.write_bytes(ge_bytes)
 
-            # Write all 15 replacement payloads.
+            # Write all 20 replacement payloads.
             payloads = {
                 'ntdll.so': b'new-ntdll',
                 'ntdll.dll': b'new-pe',
@@ -252,7 +268,8 @@ class AuroraProtonRecipeTests(unittest.TestCase):
                 'vkd3d-proton/aarch64-windows/d3d12core.dll': b'new-d3d12core',
             }
             for dll in dxvk:
-                payloads['dxvk/aarch64-windows/' + dll] = dll.encode()
+                payloads['dxvk/aarch64-windows/' + dll] = ('arm64x-' + dll).encode()
+                payloads['dxvk/i386-windows/' + dll] = ('i386-' + dll).encode()
             for rel, content in payloads.items():
                 (source_dir / rel).write_bytes(content)
 
@@ -263,15 +280,17 @@ class AuroraProtonRecipeTests(unittest.TestCase):
 
             manifest = write_manifest.build_manifest(source_dir, test_spec, inputs_dir, PROTON_DIR / 'debian', {})
             self.assertEqual(manifest['schema'], 2)
-            self.assertEqual(len(manifest['replacements']), 15)
+            self.assertEqual(len(manifest['replacements']), 20)
+            self.assertEqual(manifest['dxvk_repository'], 'https://github.com/aurora-silicon/dxvk')
+            self.assertEqual(manifest['dxvk_arches'], ['aarch64-windows', 'i386-windows'])
+            self.assertIn('dxvk-win32.txt', manifest['build_inputs'])
             self.assertEqual(manifest['ntdll_patches']['commit'], real_spec['steam_native_commit'])
             self.assertEqual(manifest['ntdll_patches']['commit_overrides'],
                              {'proton/wine-arm64-yield-spin-backoff.patch': real_spec['yield_backoff_commit']})
             self.assertEqual(manifest['ntdll_patches']['order'],
                              ['proton/' + name for name in real_spec['ntdll_patches']])
-            self.assertEqual(len(manifest['ge_dxvk_patches']['order']), 10)
-            self.assertEqual(manifest['dxvk_patches']['order'],
-                             ['proton/dxvk-event-query-routing.patch', 'proton/dxvk-storage-oom.patch'])
+            self.assertEqual(len(manifest['ge_dxvk_patches']['order']), 7)
+            self.assertEqual(len(manifest['dxvk_patches']['order']), 0)
             self.assertEqual(len(manifest['vkd3d_patches']['order']), 18)
             self.assertEqual(manifest['fex_commit'], real_spec['fex_commit'])
 
@@ -308,8 +327,8 @@ class AuroraProtonRecipeTests(unittest.TestCase):
 
             self.assertEqual(target, proton_root / source_dir.name)
             for dll in dxvk:
-                self.assertEqual((target / 'files/lib/wine/dxvk/aarch64-windows' / dll).read_bytes(), dll.encode())
-                self.assertEqual((target / 'files/lib/wine/dxvk/i386-windows' / dll).read_bytes(), b'original')
+                self.assertEqual((target / 'files/lib/wine/dxvk/aarch64-windows' / dll).read_bytes(), ('arm64x-' + dll).encode())
+                self.assertEqual((target / 'files/lib/wine/dxvk/i386-windows' / dll).read_bytes(), ('i386-' + dll).encode())
             self.assertEqual((target / 'files/lib/wine/vkd3d-proton/aarch64-windows/d3d12.dll').read_bytes(), b'new-d3d12')
             self.assertEqual((target / 'files/lib/wine/vkd3d-proton/aarch64-windows/d3d12core.dll').read_bytes(), b'new-d3d12core')
             self.assertEqual((target / 'files/lib/wine/aarch64-windows/ntdll.dll').read_bytes(), b'new-pe')

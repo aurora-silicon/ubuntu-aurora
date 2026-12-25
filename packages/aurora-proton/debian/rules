@@ -79,7 +79,7 @@ override_dh_auto_build:
 		--vkd3d $(BUILD)/bundle/files/lib/wine/aarch64-windows \
 		$(BUILD)/bundle/files/lib/wine/vkd3d-proton/aarch64-windows $(BUILD)/vkd3d-out
 
-	rm -rf $(BUILD)/dxvk-build $(BUILD)/dxvk-out
+	rm -rf $(BUILD)/dxvk-build $(BUILD)/dxvk-out $(BUILD)/dxvk-build-x86 $(BUILD)/dxvk-out-x86
 	env -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS -u OBJCFLAGS -u OBJCXXFLAGS \
 		PATH="$(CURDIR)/$(BUILD)/llvm-mingw/bin:$$PATH" \
 		meson setup $(BUILD)/dxvk-build $(BUILD)/dxvk-src \
@@ -92,6 +92,19 @@ override_dh_auto_build:
 	PATH="$(CURDIR)/$(BUILD)/llvm-mingw/bin:$$PATH" python3 -B debian/verify-proton.py \
 		--dxvk $(BUILD)/bundle/files/lib/wine/aarch64-windows \
 		$(BUILD)/bundle/files/lib/wine/dxvk/aarch64-windows $(BUILD)/dxvk-out
+
+	env -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS -u OBJCFLAGS -u OBJCXXFLAGS \
+		PATH="$(CURDIR)/$(BUILD)/llvm-mingw/bin:$$PATH" \
+		meson setup $(BUILD)/dxvk-build-x86 $(BUILD)/dxvk-src \
+		--cross-file "$(CURDIR)/debian/dxvk-win32.txt" \
+		--buildtype release --wrap-mode=nodownload -Db_ndebug=true --strip \
+		--prefix="$(CURDIR)/$(BUILD)/dxvk-out-x86" --bindir=.
+	env -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS -u OBJCFLAGS -u OBJCXXFLAGS \
+		PATH="$(CURDIR)/$(BUILD)/llvm-mingw/bin:$$PATH" \
+		ninja -C $(BUILD)/dxvk-build-x86 -j $(JOBS) install
+	PATH="$(CURDIR)/$(BUILD)/llvm-mingw/bin:$$PATH" python3 -B debian/verify-proton.py \
+		--dxvk $(BUILD)/bundle/files/lib/wine/i386-windows \
+		$(BUILD)/bundle/files/lib/wine/dxvk/i386-windows $(BUILD)/dxvk-out-x86
 
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
@@ -121,6 +134,10 @@ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 		--dxvk $(BUILD)/bundle/files/lib/wine/aarch64-windows \
 		$(BUILD)/bundle/files/lib/wine/dxvk/aarch64-windows $(BUILD)/dxvk-out
 	grep -aFq 'Failed to allocate buffer storage' $(BUILD)/dxvk-out/d3d11.dll
+	PATH="$(CURDIR)/$(BUILD)/llvm-mingw/bin:$$PATH" python3 -B debian/verify-proton.py \
+		--dxvk $(BUILD)/bundle/files/lib/wine/i386-windows \
+		$(BUILD)/bundle/files/lib/wine/dxvk/i386-windows $(BUILD)/dxvk-out-x86
+	grep -aFq 'Failed to allocate buffer storage' $(BUILD)/dxvk-out-x86/d3d11.dll
 	test -x $(BUILD)/bundle/proton
 	test -f $(BUILD)/bundle/LICENSE && test -f $(BUILD)/bundle/LICENSE.OFL
 endif
@@ -144,8 +161,9 @@ override_dh_auto_install:
 		$(PROTON_DIR)/fex/aarch64-windows/libwow64fex.dll
 	install -m755 $(BUILD)/vkd3d-out/d3d12.dll $(PROTON_DIR)/vkd3d-proton/aarch64-windows/d3d12.dll
 	install -m755 $(BUILD)/vkd3d-out/d3d12core.dll $(PROTON_DIR)/vkd3d-proton/aarch64-windows/d3d12core.dll
-	install -d -m755 $(PROTON_DIR)/dxvk/aarch64-windows
+	install -d -m755 $(PROTON_DIR)/dxvk/aarch64-windows $(PROTON_DIR)/dxvk/i386-windows
 	install -m755 $(addprefix $(BUILD)/dxvk-out/,$(DXVK_DLLS)) $(PROTON_DIR)/dxvk/aarch64-windows/
+	install -m755 $(addprefix $(BUILD)/dxvk-out-x86/,$(DXVK_DLLS)) $(PROTON_DIR)/dxvk/i386-windows/
 	install -m755 debian/prepare-proton.py $(PROTON_DIR)/prepare-proton.py
 	install -m644 debian/arm64x.py $(PROTON_DIR)/arm64x.py
 	python3 -B debian/verify-proton.py --arm64x --ntdll $(PROTON_DIR)/ntdll.dll \

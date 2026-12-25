@@ -1,10 +1,10 @@
 {
   "source": "aurora-proton",
-  "version": "11.9+aurora8",
+  "version": "11.9+aurora9",
   "kind": "native",
   "network": true,
   "cross": false,
-  "changes": "First Ubuntu package, built from the same pinned inputs as aurora-silicon/fex aa9bc3c5009 (matching fex-emu): GE-Proton11-9 with Aurora's Wine, FEX, DXVK and vkd3d-proton fixes for native ARM64 Steam.",
+  "changes": "Switch DXVK to aurora-silicon/dxvk d016cf81e0d3 (includes #1 event-query routing and storage OOM, #2/#4 Borealis direct swapchain present, #5 D3D11 GetData flush, #6 explicit WAR barriers and TBDR render-pass load/store elision, #7 batched descriptor set allocation and D3D9 tiler flush/query heuristics, and #8 GE Wine-Wayland acquire-backpressure and HDR auto-detection).\nUpdate DXVK libdisplay-info and dxbc-spirv submodules to match d016cf81e0d3, drop the now-merged aurora-steam-native and GE DXVK patches, and build, ABI-verify, and ship both ARM64X (aarch64-windows) and 32-bit x86 (i386-windows) DXVK DLLs.",
   "alarm": [
     "aurora-proton"
   ],
