@@ -248,6 +248,15 @@ def check_dock(root):
     return None
 
 
+def check_setup_pages(root):
+    """The first setup must not stop at Ubuntu Pro, which asks for an account."""
+    vendor = root.path('/etc/gnome-initial-setup/vendor.conf')
+    texts = [vendor.read_text(errors='replace')] if vendor.is_file() else []
+    if 'ubuntu_pro' not in (config_value(texts, '[pages]', 'skip') or '').split(';'):
+        return 'the first setup shows the Ubuntu Pro page (vendor.conf does not skip ubuntu_pro)'
+    return None
+
+
 def check_hostname(root, profile):
     """GNOME's first setup doesn't ask for a name; the others need the file absent."""
     path = root.path('/etc/hostname')
@@ -932,6 +941,7 @@ def main():
             checks.append(('logos', check_logos(root)))
         if args.profile == 'gnome':
             checks.append(('dock', check_dock(root)))
+            checks.append(('setup-pages', check_setup_pages(root)))
         checks.append(('hostname', check_hostname(root, args.profile)))
         checks.append(('network', check_network(root, args.profile)))
         checks.append(('time', check_time(root)))
