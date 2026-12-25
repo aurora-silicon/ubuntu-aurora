@@ -215,7 +215,7 @@ def main():
                         help="Verify rebuilt d3d12/d3d12core DLLs against GE's vkd3d-proton directory; "
                              "imports must resolve against WINE_WINDOWS_DIR or each other.")
     mode.add_argument("--dxvk", metavar="WINE_WINDOWS_DIR", type=Path,
-                        help="Verify ARM64X DXVK DLLs against GE, including export ordinals.")
+                        help="Verify ARM64X or i386 DXVK DLLs against GE, including export ordinals.")
     parser.add_argument("--ntdll", type=Path, help="Check that the replacement ntdll.dll needs no hotpatches.")
     parser.add_argument("original", type=Path)
     parser.add_argument("replacement", type=Path)
