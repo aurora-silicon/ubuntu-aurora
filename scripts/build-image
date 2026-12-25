@@ -172,6 +172,8 @@ recommends=--no-install-recommends
 # kde-plasma-desktop recommends, is refused (the trailing -).
 # GNOME's terminal is Ptyxis, as on Ubuntu's own image: apport-gtk would
 # otherwise bring GNOME Terminal beside it.
+# GStreamer players decode VP9 on the AVD only with gstreamer1.0-plugins-bad: the
+# VP9 parser is there, and it brings the VA-API decoders (plugins-extra).
 case $desktop in
   kde) recommends=--install-recommends
     packages+=(kwin-wayland iio-sensor-proxy kde-plasma-desktop plasma-workspace-wallpapers kubuntu-settings-desktop kinfocenter
@@ -180,7 +182,7 @@ case $desktop in
   gnome) recommends=--install-recommends
     packages+=(ubuntu-desktop-minimal iio-sensor-proxy gnome-extensions-app firefox gnome-backgrounds fwupd
       aurora-gnome-topbar
-      plymouth plymouth-theme-aurora gamemode aurora-gamemode
+      plymouth plymouth-theme-aurora gamemode aurora-gamemode gstreamer1.0-plugins-bad
       ptyxis gnome-terminal- os-prober- cloud-init- kdump-tools-
       ubuntu-insights- ubuntu-report- whoopsie-);;
 esac
