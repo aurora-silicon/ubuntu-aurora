@@ -13,7 +13,6 @@ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	sh -n debian/aurora-system-fixes.preinst
 	sh -n debian/aurora-system-fixes.postinst
 	sh -n debian/aurora-system-fixes.postrm
-	grep -qx 'hwdec=auto-safe' mpv.conf
 	grep -qx 'ConditionFirmware=device-tree-compatible(apple,arm-platform)' aurora-power-defaults.service
 	grep -qx 'ExecStart=/usr/sbin/sysctl -q -w kernel.sched_util_clamp_min_rt_default=0' aurora-power-defaults.service
 	grep -qx 'ExecStart=/usr/libexec/nm-dispatcher --persist' nm-dispatcher-persist.conf
@@ -71,7 +70,6 @@ override_dh_auto_install:
 	  install -Dm644 drkonqi-ordering.conf $(SYSTEMD)/user/$$unit.d/50-aurora-ordering.conf; \
 	done
 	install -Dm644 90-aurora-vaapi $(PKG)/etc/chromium.d/90-aurora-vaapi
-	install -Dm644 mpv.conf $(PKG)/etc/mpv/mpv.conf
 	install -Dm644 gnome-initial-setup-copy-worker.conf $(SYSTEMD)/user/gnome-initial-setup-copy-worker.service.d/50-aurora-gdm3-src.conf
 	install -Dm644 nm-dispatcher-persist.conf $(SYSTEMD)/system/NetworkManager-dispatcher.service.d/50-aurora-persist.conf
 	install -Dm644 99-aurora-mthp-2m.conf $(PKG)/usr/lib/tmpfiles.d/99-aurora-mthp-2m.conf
