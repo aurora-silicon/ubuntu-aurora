@@ -164,7 +164,10 @@ packages=(aurora-archive-keyring linux-image-aurora aurora-userpages aurora-boot
   aurora-fido aurora-sep-sk tiny-dfr pipewire-pulse pipewire-alsa openssh-server openssh-client)
 # Ubuntu's linux-firmware already carries the Realtek, MediaTek and Atheros
 # firmware that USB network adapters (r8152, mt76, ath9k_htc) load, and the
-# AMD, Intel and NVIDIA GPU firmware eGPUs need.
+# AMD, Intel and NVIDIA GPU firmware eGPUs need. Add base hotplug userspace
+# (Thunderbolt authorization, WWAN mode switching, foreign disk filesystem
+# tools, and USB smart card readers).
+packages+=(bolt usb-modeswitch modemmanager dosfstools exfatprogs ntfs-3g f2fs-tools xfsprogs udftools pcscd libccid)
 recommends=--no-install-recommends
 # Desktops carry GameMode with Aurora's settings (aurora-gamemode), as on
 # alarm-aurora; Debian's desktop metapackages bring their applications as
