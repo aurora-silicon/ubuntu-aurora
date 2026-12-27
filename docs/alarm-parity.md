@@ -14,7 +14,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | update-aura (bootchain, vendor firmware) | update-aura (+ transitional asahi-scripts) | upstream | 20261023-7 | built |
 | aurora-boot | aurora-boot | native | 20261018.11 | built |
 | aurora-firmware | aurora-firmware | native | 20261018.3 | built |
-| aurora-firstboot (+power-budget, gamemode, secboot) | aurora-platform | upstream | 0.1.13-27 | built |
+| aurora-firstboot (+power-budget, gamemode, secboot) | aurora-platform | upstream | 0.1.13-28 | built |
 | aurora-cec | aurora-cec | upstream | 0.1.13-2 | built |
 | aurora-keyring | aurora-archive-keyring | native | 2026.12.1 | built (dev signing key for local builds; production Ubuntu key pending) |
 

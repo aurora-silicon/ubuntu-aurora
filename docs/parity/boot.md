@@ -8,10 +8,23 @@
 | update-aura | update-aura, asahi-scripts (transitional) | upstream (`asahi-alarm` tag `20261023`) | 20261023-12 |
 | aurora-boot | aurora-boot | native | 20261018.12 |
 | aurora-firmware | aurora-firmware | native | 20261018.4 |
-| aurora-firstboot, aurora-power-budget, aurora-gamemode, aurora-secboot, aurora-attestation-client, aurora-attestation-verifier | aurora-platform → the same six | upstream (`aurora-firstboot` pin) | 0.1.13-27 |
+| aurora-firstboot, aurora-power-budget, aurora-gamemode, aurora-secboot, aurora-attestation-client, aurora-attestation-verifier | aurora-platform → the same six | upstream (`aurora-firstboot` pin) | 0.1.13-28 |
 | aurora-cec | aurora-cec | upstream (`aurora-cec` pin) | 0.1.13-3 |
 | aurora-keyring | aurora-archive-keyring | native | 2026.12.1 |
 | aurora-upgrade, aurora-stub, apfuse | aurora-stub-tools | upstream (apfs 16766a1f plus aurora-installer 6b6126d4 as a component) | 0.1.0-4 |
+
+## aurora-platform 0.1.13-28
+
+The fourth patch carries [aurora-platform#197](https://github.com/aurora-silicon/aurora-platform/pull/197).
+If the keyboard layout changes during an initrd rebuild, first boot checks
+the layout again and rebuilds up to three times. That keeps the disk
+password prompt in sync with the last layout chosen during setup.
+The first-boot pin stays at `a4a7b2d39fff`.
+
+On Ubuntu 26.04, `dpkg-buildpackage -A` built all six packages on
+emulated arm64. All 20 keyboard tests passed on the extracted first-boot
+script. Revision 27 had seven failures in the same suite. A physical
+first boot remains untested.
 
 ## aurora-platform 0.1.13-27
 
