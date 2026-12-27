@@ -1,0 +1,126 @@
+Subject: [PATCH] opengl: survive a missing shader after a graphics reset
+
+After a reset a shader can fail to compile. KWin then used a null shader and
+crashed before it could recover. Drop the frame instead.
+
+From fedora-aurora#1212 by DjDeveloperr, adapted to KWin 6.6.7.
+
+---
+diff --git a/src/backends/drm/drm_egl_layer_surface.cpp b/src/backends/drm/drm_egl_layer_surface.cpp
+index 21bc445..80a3022 100644
+--- a/src/backends/drm/drm_egl_layer_surface.cpp
++++ b/src/backends/drm/drm_egl_layer_surface.cpp
+@@ -16,6 +16,7 @@
+ #include "drm_egl_backend.h"
+ #include "drm_gpu.h"
+ #include "drm_logging.h"
++#include "opengl/eglcontext.h"
+ #include "opengl/eglnativefence.h"
+ #include "opengl/eglswapchain.h"
+ #include "opengl/gllut.h"
+@@ -224,8 +225,6 @@ bool EglGbmLayerSurface::endRendering(const Region &damagedDeviceRegion, OutputF
+ {
+     if (m_surface->needsShadowBuffer) {
+         const Region deviceRepaint = damagedDeviceRegion | m_surface->damageJournal.accumulate(m_surface->currentSlot->age(), Region::infinite());
+-        m_surface->damageJournal.add(damagedDeviceRegion);
+-        m_surface->shadowDamageJournal.add(damagedDeviceRegion);
+         const auto mapping = m_surface->currentShadowSlot->framebuffer()->colorAttachment()->contentTransform().combine(OutputTransform::FlipY);
+         const QSize rotatedSize = mapping.map(m_surface->gbmSwapchain->size());
+         const Region repaint = mapping.map(deviceRepaint & Rect(QPoint(), rotatedSize), rotatedSize);
+@@ -233,6 +232,21 @@ bool EglGbmLayerSurface::endRendering(const Region &damagedDeviceRegion, OutputF
+         GLFramebuffer *fbo = m_surface->currentSlot->framebuffer();
+         GLFramebuffer::pushFramebuffer(fbo);
+         ShaderBinder binder = m_surface->iccShader ? ShaderBinder(m_surface->iccShader->shader()) : ShaderBinder(ShaderTrait::MapTexture | ShaderTrait::TransformColorspace);
++        if (!binder.shader()) {
++            qCWarning(KWIN_DRM) << "Failed to bind shadow buffer shader";
++            EGLNativeFence fence(m_surface->context->displayObject());
++            m_surface->shadowSwapchain->release(m_surface->currentShadowSlot, fence.takeFileDescriptor());
++            GLFramebuffer::popFramebuffer();
++            m_surface->compositingTimeQuery.reset();
++            m_surface->damageJournal.clear();
++            m_surface->shadowDamageJournal.clear();
++            m_surface->gbmSwapchain->resetBufferAge();
++            m_surface->shadowSwapchain->resetBufferAge();
++            (void)m_surface->context->makeCurrent();
++            return false;
++        }
++        m_surface->damageJournal.add(damagedDeviceRegion);
++        m_surface->shadowDamageJournal.add(damagedDeviceRegion);
+         // this transform is absolute colorimetric, whitepoint adjustment is done in compositing already
+         if (m_surface->iccShader) {
+             m_surface->iccShader->setUniforms(m_surface->iccProfile, m_surface->blendingColor, RenderingIntent::AbsoluteColorimetricNoAdaptation);
+@@ -601,7 +615,6 @@ std::shared_ptr<DrmFramebuffer> EglGbmLayerSurface::importWithEgl(Surface *surfa
+     slot->texture()->setContentTransform(source->texture()->contentTransform());
+ 
+     const Region deviceRepaint = damagedDeviceRegion | surface->importDamageJournal.accumulate(slot->age(), Region::infinite());
+-    surface->importDamageJournal.add(damagedDeviceRegion);
+ 
+     const auto mapping = slot->texture()->contentTransform().combine(OutputTransform::FlipY);
+     const QSize rotatedSize = mapping.map(slot->texture()->size());
+@@ -611,6 +624,14 @@ std::shared_ptr<DrmFramebuffer> EglGbmLayerSurface::importWithEgl(Surface *surfa
+     surface->importContext->pushFramebuffer(fbo);
+ 
+     const auto shader = surface->importContext->shaderManager()->pushShader(sourceTexture->target() == GL_TEXTURE_EXTERNAL_OES ? ShaderTrait::MapExternalTexture : ShaderTrait::MapTexture);
++    if (!shader) {
++        qCWarning(KWIN_DRM) << "Failed to bind multi-gpu copy shader";
++        surface->importContext->popFramebuffer();
++        surface->importDamageJournal.clear();
++        surface->importGbmSwapchain->resetBufferAge();
++        return nullptr;
++    }
++    surface->importDamageJournal.add(damagedDeviceRegion);
+     QMatrix4x4 mat;
+     mat.scale(1, -1);
+     mat.ortho(QRect(QPoint(), fbo->size()));
+diff --git a/src/opengl/glframebuffer.cpp b/src/opengl/glframebuffer.cpp
+index 853881b..bc4736b 100644
+--- a/src/opengl/glframebuffer.cpp
++++ b/src/opengl/glframebuffer.cpp
+@@ -233,6 +233,10 @@ void GLFramebuffer::blitFromFramebuffer(const Rect &source, const Rect &destinat
+         mat.translate(destination.x(), destination.y());
+ 
+         ShaderBinder binder(ShaderTrait::MapTexture);
++        if (!binder.shader()) {
++            GLFramebuffer::popFramebuffer();
++            return;
++        }
+         binder.shader()->setUniform(GLShader::Mat4Uniform::ModelViewProjectionMatrix, mat);
+ 
+         texture->render(source, Region::infinite(), destination.size(), 1);
+@@ -296,6 +300,10 @@ bool GLFramebuffer::blitFromRenderTarget(const RenderTarget &sourceRenderTarget,
+         mat.translate(destination.x(), destination.y());
+ 
+         ShaderBinder binder(ShaderTrait::MapTexture);
++        if (!binder.shader()) {
++            GLFramebuffer::popFramebuffer();
++            return false;
++        }
+         binder.shader()->setUniform(GLShader::Mat4Uniform::ModelViewProjectionMatrix, mat);
+ 
+         texture->render(sourceViewport.mapToRenderTargetTexture(source), Region::infinite(), destination.size(), 1);
+diff --git a/src/opengl/glshadermanager.h b/src/opengl/glshadermanager.h
+index 134043a..347761c 100644
+--- a/src/opengl/glshadermanager.h
++++ b/src/opengl/glshadermanager.h
+@@ -208,7 +208,9 @@ private:
+ inline ShaderBinder::ShaderBinder(GLShader *shader)
+     : m_shader(shader)
+ {
+-    ShaderManager::instance()->pushShader(shader);
++    if (m_shader) {
++        ShaderManager::instance()->pushShader(m_shader);
++    }
+ }
+ 
+ inline ShaderBinder::ShaderBinder(ShaderTraits traits)
+@@ -219,7 +221,9 @@ inline ShaderBinder::ShaderBinder(ShaderTraits traits)
+ 
+ inline ShaderBinder::~ShaderBinder()
+ {
+-    ShaderManager::instance()->popShader();
++    if (m_shader) {
++        ShaderManager::instance()->popShader();
++    }
+ }
+ 
+ inline GLShader *ShaderBinder::shader()
