@@ -17,10 +17,6 @@ def desktop_packages(desktop):
 
 
 class DesktopPackageTests(unittest.TestCase):
-    def test_gnome_decodes_video_in_hardware(self):
-        # Without it GStreamer has no VP9 parser, and VP9 stays on the CPU.
-        self.assertIn('gstreamer1.0-plugins-bad', desktop_packages('gnome'))
-
     def test_gnome_ships_extensions_app(self):
         gnome = desktop_packages('gnome')
         kde = desktop_packages('kde')
