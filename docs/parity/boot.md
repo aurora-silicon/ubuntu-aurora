@@ -11,7 +11,7 @@
 | aurora-firstboot, aurora-power-budget, aurora-gamemode, aurora-secboot | aurora-platform → the same four | upstream (`aurora-firstboot` pin) | 0.1.13-12 |
 | aurora-cec | aurora-cec | upstream (`aurora-cec` pin) | 0.1.13-3 |
 | aurora-keyring | aurora-archive-keyring | native | 2026.12.1 |
-| aurora-upgrade, aurora-stub, apfuse | aurora-stub-tools | upstream (apfs 16766a1f plus aurora-installer 6b6126d4 as a component) | 0.1.0-4 |
+| aurora-upgrade, aurora-stub, apfuse | aurora-stub-tools | upstream (apfs 16766a1f plus aurora-installer c3c05e2c as a component) | 0.1.0-5 |
 
 ## Deviations from `alarm-aurora`, and why
 
@@ -27,3 +27,11 @@
 - **Verified on hardware:**
   - **J713 (M4 MacBook Air):** `7.3.0-11-aurora` and `7.3.0-12-aurora` boot cleanly with 0 failed units.
   - **J813 (M5 MacBook Air):** `7.3.0-12-aurora` and `7.3.0-13-aurora` (`bca334063e77`) boot cleanly with 0 failed units; Stage 2 trial commits automatically; `apple_centauri` Wi-Fi (`wlp1s0f0`) and `btcentauri` Bluetooth (`hci0`) auto-boot on probe; `Apple M5 (G17G C0)` hardware OpenGL ES 3.2 active.
+
+## aurora-stub-tools 0.1.0-5
+
+The source package built on x86-64.
+Staging with host-built Rust binaries preserved both Recovery scripts
+and the updated Python helper byte for byte. All seven job persistence
+tests passed on the staged helper. The arm64 package and a live upgrade
+remain untested.
