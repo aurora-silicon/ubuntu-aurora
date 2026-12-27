@@ -8,22 +8,23 @@
 | update-aura | update-aura, asahi-scripts (transitional) | upstream (`asahi-alarm` tag `20261023`) | 20261023-12 |
 | aurora-boot | aurora-boot | native | 20261018.12 |
 | aurora-firmware | aurora-firmware | native | 20261018.4 |
-| aurora-firstboot, aurora-power-budget, aurora-gamemode, aurora-secboot, aurora-attestation-client, aurora-attestation-verifier | aurora-platform → the same six | upstream (`aurora-firstboot` pin) | 0.1.13-26 |
+| aurora-firstboot, aurora-power-budget, aurora-gamemode, aurora-secboot, aurora-attestation-client, aurora-attestation-verifier | aurora-platform → the same six | upstream (`aurora-firstboot` pin) | 0.1.13-27 |
 | aurora-cec | aurora-cec | upstream (`aurora-cec` pin) | 0.1.13-3 |
 | aurora-keyring | aurora-archive-keyring | native | 2026.12.1 |
 | aurora-upgrade, aurora-stub, apfuse | aurora-stub-tools | upstream (apfs 16766a1f plus aurora-installer 6b6126d4 as a component) | 0.1.0-4 |
 
-## aurora-platform 0.1.13-26
+## aurora-platform 0.1.13-27
 
-The first-boot pin at `23f6d4fe2ab0` adds aurora-platform#161 and #160.
-After a power cut, setup now skips a completed disk conversion and resumes
-one that still has work left. Long SEP capability and token listings also
-work with shell pipeline error checks enabled.
+The first-boot pin at `a4a7b2d39fff` adds aurora-platform#227, the
+backport of #226. When disk encryption resumes after a power cut, the
+converter uses the C locale for the one cryptsetup command whose error
+text it checks. This lets it recognize a repair request even on systems
+with translated messages. Other errors still stop setup.
 
-On Ubuntu 26.04 amd64, `dpkg-buildpackage -A` built all six packages.
-Seven mocked recovery and SEP tests passed on the extracted
-`aurora-firstboot` scripts. The ARM64 cross-build and first boot on
-hardware remain untested.
+On Ubuntu 26.04, `dpkg-buildpackage -A` built all six packages on
+amd64 and emulated arm64. Eight mocked recovery and SEP tests passed on the
+extracted scripts. Three of them failed on revision 26 with simulated
+translated diagnostics. A physical first boot remains untested.
 
 ## Deviations from `alarm-aurora`, and why
 
