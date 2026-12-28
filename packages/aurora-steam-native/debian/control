@@ -17,6 +17,7 @@ Depends:
  fex-emu,
  libgtk2.0-0t64,
  libibus-1.0-5,
+ libopenal1,
  lsof,
  python3,
  ${misc:Depends}
@@ -34,7 +35,8 @@ Description: Valve's native ARM64 Steam client in a 4 KiB page process tree
  launcher for the installed games.
  .
  Valve's runtime carries libibus and lsof for x86 only; the ARM64 client
- takes them from the system. Nothing from Valve is shipped in this package.
+ takes them from the system. Its interface needs OpenAL. Nothing from Valve is
+ shipped in this package.
 
 Package: steam
 Architecture: all
