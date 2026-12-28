@@ -1,10 +1,10 @@
 {
   "source": "aurora-proton",
-  "version": "11.9+aurora8",
+  "version": "11.9+aurora10",
   "kind": "native",
   "network": true,
   "cross": false,
-  "changes": "First Ubuntu package, built from the same pinned inputs as aurora-silicon/fex aa9bc3c5009 (matching fex-emu): GE-Proton11-9 with Aurora's Wine, FEX, DXVK and vkd3d-proton fixes for native ARM64 Steam.",
+  "changes": "Rebuild the FEX Wine libraries from aurora-silicon/fex c6ff9e8937ea to match fex-emu.\nUnify aurora-steam-native Wine patches on 4cdbcf763c35, ship patched wineserver, and apply the 3 GE-Proton11-9 Wine lock patches (#97).\nBump DXVK to aurora-silicon/dxvk 530c4915029d (#15-#19, ARM64X + i386-windows) and vkd3d-proton to aurora-silicon/vkd3d-proton 603cf8703d69 (#15-#38).",
   "alarm": [
     "aurora-proton"
   ],

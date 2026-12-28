@@ -19,7 +19,9 @@ override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	desktop-file-validate debian/steam.desktop share/applications/org.aurorasilicon.Play.desktop
 	set -e; for t in tests/test-steam-native4k-launch-env.py tests/test-offline-installer.py \
-		tests/test-aurora-play-settings.py; do \
+		tests/test-aurora-play-settings.py tests/test-aurora-core-pinner.py \
+		tests/test-aurora-fex-vk.py tests/test-steam-helper-modes.py \
+		tests/test-steam-default-proton.py tests/test-cpu-topology.py; do \
 		python3 -I -B $$t; \
 	done
 endif
@@ -28,8 +30,14 @@ override_dh_auto_install:
 	install -D -m755 install-steam-arm64.py debian/aurora-steam-native$(LIB)/install-steam-arm64.py
 	install -D -m755 bin/steam-native4k debian/aurora-steam-native$(LIB)/bin/steam-native4k
 	install -D -m755 bin/aurora-play debian/aurora-steam-native$(LIB)/bin/aurora-play
+	install -D -m755 bin/aurora-fex-vk debian/aurora-steam-native$(LIB)/bin/aurora-fex-vk
+	install -D -m755 bin/aurora-core-pin debian/aurora-steam-native$(LIB)/bin/aurora-core-pin
 	install -D -m755 libexec/steam-native4k-launch-loop.sh \
 		debian/aurora-steam-native$(LIB)/libexec/steam-native4k-launch-loop.sh
+	install -D -m755 libexec/aurora-core-pinner \
+		debian/aurora-steam-native$(LIB)/libexec/aurora-core-pinner
+	install -D -m755 libexec/aurora-cpu-topology \
+		debian/aurora-steam-native$(LIB)/libexec/aurora-cpu-topology
 	# The installer copies these next to itself when it sets up a user.
 	install -D -m644 share/applications/steam-native-arm64.desktop \
 		debian/aurora-steam-native$(LIB)/share/applications/steam-native-arm64.desktop
@@ -43,6 +51,8 @@ override_dh_auto_install:
 		debian/aurora-steam-native/usr/share/icons/hicolor/scalable/apps/org.aurorasilicon.Play.svg
 	install -d debian/aurora-steam-native/usr/bin
 	ln -s ../lib/aurora-steam-native/bin/aurora-play debian/aurora-steam-native/usr/bin/aurora-play
+	ln -s ../lib/aurora-steam-native/bin/aurora-fex-vk debian/aurora-steam-native/usr/bin/aurora-fex-vk
+	ln -s ../lib/aurora-steam-native/bin/aurora-core-pin debian/aurora-steam-native/usr/bin/aurora-core-pin
 	install -D -m755 debian/steam.aurora debian/steam/usr/bin/steam
 	install -D -m644 debian/steam.desktop debian/steam/usr/share/applications/steam.desktop
 

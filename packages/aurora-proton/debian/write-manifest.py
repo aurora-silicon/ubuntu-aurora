@@ -36,6 +36,10 @@ def build_manifest(destination, spec, inputs_dir, debian_dir, arm64x_inventory):
             'source': 'win32u.so',
             'sha256': digest(destination / 'win32u.so'),
         },
+        'files/bin-arm64/wineserver': {
+            'source': 'wineserver',
+            'sha256': digest(destination / 'wineserver'),
+        },
         'files/lib/wine/aarch64-unix/libarm64ecfex.so': {
             'source': 'fex/aarch64-unix/libarm64ecfex.so',
             'sha256': digest(destination / 'fex/aarch64-unix/libarm64ecfex.so'),
@@ -53,9 +57,11 @@ def build_manifest(destination, spec, inputs_dir, debian_dir, arm64x_inventory):
             'sha256': digest(destination / 'fex/aarch64-windows/libwow64fex.dll'),
         },
     }
-    for dll in spec['dxvk_dlls']:
-        rel = 'dxvk/aarch64-windows/' + dll
-        replacements['files/lib/wine/' + rel] = {'source': rel, 'sha256': digest(destination / rel)}
+    dxvk_arches = spec.get('dxvk_arches', ['aarch64-windows'])
+    for arch in dxvk_arches:
+        for dll in spec['dxvk_dlls']:
+            rel = f'dxvk/{arch}/{dll}'
+            replacements['files/lib/wine/' + rel] = {'source': rel, 'sha256': digest(destination / rel)}
     for dll in ('d3d12.dll', 'd3d12core.dll'):
         replacements[f'files/lib/wine/vkd3d-proton/aarch64-windows/{dll}'] = {
             'source': f'vkd3d-proton/aarch64-windows/{dll}',
@@ -67,6 +73,7 @@ def build_manifest(destination, spec, inputs_dir, debian_dir, arm64x_inventory):
         name = item['filename']
         build_inputs[name] = digest(inputs_dir / name)
     for local in (
+        'dxvk-win32.txt',
         'e813ca5771658b00875924ab88d525322e50d39f.patch',
         'wine-sve-guard.patch',
         'wine-pulse-cap-8ch.patch',
@@ -81,7 +88,9 @@ def build_manifest(destination, spec, inputs_dir, debian_dir, arm64x_inventory):
         'wine_commit': spec['wine_commit'],
         'staging_commit': spec['staging_commit'],
         'fex_commit': spec['fex_commit'],
+        'dxvk_repository': 'https://github.com/aurora-silicon/dxvk',
         'dxvk_commit': spec['dxvk_commit'],
+        'dxvk_arches': dxvk_arches,
         'dxvk_patches': {
             'repository': 'https://github.com/aurora-silicon/aurora-steam-native',
             'commit': spec['steam_native_commit'],
@@ -92,6 +101,7 @@ def build_manifest(destination, spec, inputs_dir, debian_dir, arm64x_inventory):
             'commit': spec['ge_commit'],
             'order': [f'patches/dxvk/{name}' for name in spec['ge_dxvk_patches']],
         },
+        'vkd3d_proton_repository': 'https://github.com/aurora-silicon/vkd3d-proton',
         'vkd3d_proton_commit': spec['vkd3d_commit'],
         'vkd3d_patches': {
             'repository': 'https://github.com/aurora-silicon/aurora-steam-native',
@@ -111,7 +121,6 @@ def build_manifest(destination, spec, inputs_dir, debian_dir, arm64x_inventory):
         'ntdll_patches': {
             'repository': 'https://github.com/aurora-silicon/aurora-steam-native',
             'commit': spec['steam_native_commit'],
-            'commit_overrides': {'proton/wine-arm64-yield-spin-backoff.patch': spec['yield_backoff_commit']},
             'order': ['proton/' + name for name in spec['ntdll_patches']],
         },
         'ntdll_sha256': ntdll_sha,
