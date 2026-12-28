@@ -28,11 +28,14 @@ The build checks that both ARM64X and ARM64EC views retain CHPE metadata
 and GE's exports, adding only `__wine_qpc_arm64_info`. It rejects imports,
 delay imports and new import thunks in `ntdll.dll`.
 
-DXVK is built from `aurora-silicon/dxvk` (`d016cf81e0d3`), which includes
+DXVK is built from `aurora-silicon/dxvk` (`fb4a2e5c86a5`), which includes
 Aurora's Borealis optimizations (storage OOM and event-query routing,
-`VK_ERROR_DEVICE_LOST` unblocking, direct swapchain present, D3D11 `GetData`
-flush avoidance, explicit WAR barriers and TBDR render-pass load/store elision,
-batched descriptor set allocation, and D3D9 tiler flush/query heuristics) and
+`VK_ERROR_DEVICE_LOST` unblocking, direct swapchain present and pre-acquire
+offscreen flush, D3D11 `GetData` flush avoidance and `DiscardSlice`/`Map` null
+storage guards, exact Sync2 shader access masks, per-image TBDR barriers,
+unsynchronized depth passes, deferred WAR and pass-split avoidance, legacy push
+descriptors and descriptor set cache, Borealis driver ID recognition, ROV
+interlock lowering, and D3D9 tiler flush/query heuristics) and
 GE's Wine-Wayland swapchain backpressure and HDR auto-detection patches,
 followed by GE's seven remaining DXVK patches. The build cross-compiles both
 ARM64X (`aarch64-windows`) and 32-bit x86 (`i386-windows`, with

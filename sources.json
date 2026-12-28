@@ -559,10 +559,10 @@
         "commit": "048670c2edc9e220a12d503079c1d89843ef4973"
       },
       "dxvk": {
-        "source_url": "https://codeload.github.com/aurora-silicon/dxvk/tar.gz/d016cf81e0d3de497cd7c1381b4f460128060fb9",
-        "archive_file": "dxvk-d016cf81e0d3de497cd7c1381b4f460128060fb9.tar.gz",
-        "sha256": "d07fc0e482af98f83e7d9e5159a53dd5d8c805bcf56f3704c9ef0d5bac6b2363",
-        "commit": "d016cf81e0d3de497cd7c1381b4f460128060fb9"
+        "source_url": "https://codeload.github.com/aurora-silicon/dxvk/tar.gz/fb4a2e5c86a500c32de9ba90be71c716a78d7136",
+        "archive_file": "dxvk-fb4a2e5c86a500c32de9ba90be71c716a78d7136.tar.gz",
+        "sha256": "a607a18d206455f8c7509bd14010c359d2860d12d06acd82889c779ccd85298c",
+        "commit": "fb4a2e5c86a500c32de9ba90be71c716a78d7136"
       },
       "dxvk-vulkan-headers": {
         "source_url": "https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/6802bb4733b63ed5efd3adb308a6c885ef180ea1",

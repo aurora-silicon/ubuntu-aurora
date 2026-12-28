@@ -114,7 +114,7 @@
       "dest": "subprojects/dxil-spirv/subprojects/dxbc-spirv/submodules/spirv_headers"
     }
   ],
-  "dxvk_commit": "d016cf81e0d3de497cd7c1381b4f460128060fb9",
+  "dxvk_commit": "fb4a2e5c86a500c32de9ba90be71c716a78d7136",
   "dxvk_arches": [
     "aarch64-windows",
     "i386-windows"
@@ -290,9 +290,9 @@
       "sha256": "5b6f38b430f1c68c7395c570053403da14eb4cecc7fcb4040e7a5248c2f63874"
     },
     {
-      "filename": "dxvk-d016cf81e0d3de497cd7c1381b4f460128060fb9.tar.gz",
-      "url": "https://codeload.github.com/aurora-silicon/dxvk/tar.gz/d016cf81e0d3de497cd7c1381b4f460128060fb9",
-      "sha256": "d07fc0e482af98f83e7d9e5159a53dd5d8c805bcf56f3704c9ef0d5bac6b2363"
+      "filename": "dxvk-fb4a2e5c86a500c32de9ba90be71c716a78d7136.tar.gz",
+      "url": "https://codeload.github.com/aurora-silicon/dxvk/tar.gz/fb4a2e5c86a500c32de9ba90be71c716a78d7136",
+      "sha256": "a607a18d206455f8c7509bd14010c359d2860d12d06acd82889c779ccd85298c"
     },
     {
       "filename": "Vulkan-Headers-6802bb4733b63ed5efd3adb308a6c885ef180ea1.tar.gz",

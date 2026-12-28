@@ -4,7 +4,7 @@
   "kind": "native",
   "network": true,
   "cross": false,
-  "changes": "Switch DXVK to aurora-silicon/dxvk d016cf81e0d3 (includes #1 event-query routing and storage OOM, #2/#4 Borealis direct swapchain present, #5 D3D11 GetData flush, #6 explicit WAR barriers and TBDR render-pass load/store elision, #7 batched descriptor set allocation and D3D9 tiler flush/query heuristics, and #8 GE Wine-Wayland acquire-backpressure and HDR auto-detection).\nUpdate DXVK libdisplay-info and dxbc-spirv submodules to match d016cf81e0d3, drop the now-merged aurora-steam-native and GE DXVK patches, and build, ABI-verify, and ship both ARM64X (aarch64-windows) and 32-bit x86 (i386-windows) DXVK DLLs.",
+  "changes": "Switch DXVK to aurora-silicon/dxvk fb4a2e5c86a5 (includes #1 event-query routing and storage OOM, #2/#4 Borealis direct swapchain present, #5 D3D11 GetData flush, #6 explicit WAR barriers and TBDR render-pass load/store elision, #7 batched descriptor set allocation and D3D9 tiler flush/query heuristics, #8 GE Wine-Wayland acquire-backpressure and HDR auto-detection, #9 exact Sync2 shader access masks and per-image TBDR barriers, #10 pre-acquire offscreen flush before direct-present WSI acquire, #12 DiscardSlice/Map null storage guards, #13-#15 unsynchronized depth/deferred WAR/pass-split avoidance and legacy push descriptors, and #16 Borealis driver ID/present timing/ROV interlock/mipgen LDS fixes).\nUpdate DXVK libdisplay-info and dxbc-spirv submodules to match fb4a2e5c86a5, drop the now-merged aurora-steam-native and GE DXVK patches, and build, ABI-verify, and ship both ARM64X (aarch64-windows) and 32-bit x86 (i386-windows) DXVK DLLs.",
   "alarm": [
     "aurora-proton"
   ],
