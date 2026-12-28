@@ -6,6 +6,17 @@ Bug: https://bugs.kde.org/show_bug.cgi?id=528906
 
 Backported to KWin 6.6 (bool DrmOutput::testPresentation return type).
 
+Aurora divergence from upstream bdc9f5b22efa: check
+!(*primary)->targetRect().contains(fullMode) instead of != fullMode.
+When mirroring a MacBook panel onto an external display, KWin's
+calculateRenderOffset() rounds (dstResolution - usedArea) / 2 up by 1 px
+when odd and prepareRendering() adds that border on both sides, producing
+a primary targetRect 1 px wider than the mode (e.g. 1921x1080 on a
+1920x1080 display). Strict equality rejects every fallback and deadlocks
+DrmGpu::maybeModeset(); contains(fullMode) still rejects sub-output
+planes such as a 32x32 cursor on the primary plane while allowing the
+1 px mirrored overhang that the Apple display driver clips.
+
 --- a/src/backends/drm/drm_output.cpp
 +++ b/src/backends/drm/drm_output.cpp
 @@ -291,6 +291,12 @@ bool DrmOutput::testPresentation(const std::shared_ptr<OutputFrame> &frame)
@@ -34,7 +45,7 @@ Backported to KWin 6.6 (bool DrmOutput::testPresentation return type).
 +            return layer->type() == OutputLayerType::Primary;
 +        });
 +        const Rect fullMode(QPoint(0, 0), m_pipeline->mode()->size());
-+        if ((*primary)->targetRect() != fullMode) {
++        if (!(*primary)->targetRect().contains(fullMode)) {
 +            return false;
 +        }
          return true;
