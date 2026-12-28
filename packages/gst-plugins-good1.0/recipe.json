@@ -1,0 +1,15 @@
+{
+  "source": "gst-plugins-good1.0",
+  "version": "1.28.2-2ubuntu0.7+aurora1",
+  "kind": "rebuild",
+  "debian": {
+    "source": "gst-plugins-good1.0",
+    "version": "1.28.2-2ubuntu0.7",
+    "snapshot": "20261215T000000Z"
+  },
+  "changes": "Fix the crash of the hardware video encoders (v4l2h264enc, v4l2h265enc) when the frame height is not a multiple of 16, such as 1920x1080 (patch 0004; aurora-silicon/linux#7297). Add the V4L2 ProRes decoder and encoder (patch 0001), switch v4l2videodec to a supported capture format before allocation (patch 0002), and offset DTS and set min_pts when B-frames are active in v4l2videoenc (patch 0003).",
+  "alarm": [
+    "gst-plugins-good"
+  ],
+  "notes": "The four v4l2 patches of alarm-aurora and debian-aurora, unchanged, on Ubuntu 26.04's own package. Aurora's apt pin holds Ubuntu's later builds back, so rebase this recipe on every Ubuntu security update of gst-plugins-good1.0."
+}

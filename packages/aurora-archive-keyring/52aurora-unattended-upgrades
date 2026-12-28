@@ -18,7 +18,7 @@ Unattended-Upgrade::Package-Blacklist {
   "gir1\.2-(fprint|fwupd|mutter|nm|udisks|upowerglib|wp)-";
   "gnome-control-center";
   "gnome-settings-daemon";
-  "gstreamer1\.0-pipewire$";
+  "gstreamer1\.0-(gtk3|pipewire|plugins-good|pulseaudio|qt5|qt6)$";
   "iio-sensor-proxy$";
   "iwd$";
   "kinfocenter$";

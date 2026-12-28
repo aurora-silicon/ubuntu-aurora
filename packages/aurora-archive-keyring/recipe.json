@@ -1,8 +1,8 @@
 {
   "source": "aurora-archive-keyring",
-  "version": "2026.12.3",
+  "version": "2026.12.4",
   "kind": "native",
-  "changes": "2026.12.3 keeps unattended-upgrades from replacing Aurora's builds with Ubuntu's, and Ubuntu's snap-only firefox package from replacing Aurora's Firefox when Aurora's package list is missing.\nApply the Aurora repository apt pin to the packages Aurora builds for Ubuntu (the signed Label), and take none from Aurora's other apt distributions.",
+  "changes": "2026.12.4 keeps unattended-upgrades from replacing Aurora's GStreamer plugins with Ubuntu's.\n2026.12.3 keeps unattended-upgrades from replacing Aurora's builds with Ubuntu's, and Ubuntu's snap-only firefox package from replacing Aurora's Firefox when Aurora's package list is missing.\nApply the Aurora repository apt pin to the packages Aurora builds for Ubuntu (the signed Label), and take none from Aurora's other apt distributions.",
   "alarm": ["aurora-keyring"],
   "notes": "keys/aurora-ubuntu-archive.asc is the owner's production public key (keys/README.md). A local development build adds keys/development.asc from scripts/dev-signing-key; it is never committed, and publication refuses a keyring that contains it."
 }

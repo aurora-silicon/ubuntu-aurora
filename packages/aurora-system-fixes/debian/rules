@@ -35,6 +35,7 @@ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	grep -qx 'StartLimitBurst=3' fwupd-refresh-time-sync.conf
 	grep -qx 'Restart=on-failure' fwupd-refresh-time-sync.conf
 	grep -qx 'RestartSec=15s' fwupd-refresh-time-sync.conf
+	grep -qx 'ExecStart=/usr/libexec/gnome-initial-setup-copy-worker --src=/run/gdm3/gnome-initial-setup' gnome-initial-setup-copy-worker.conf
 endif
 
 # Paths as in alarm-aurora (merged /usr), with Debian's nm-dispatcher and
