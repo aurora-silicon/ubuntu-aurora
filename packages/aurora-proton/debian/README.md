@@ -58,6 +58,9 @@ All source hashes and exact GE, Wine, Wine-Staging, FEX, DXVK and vkd3d-proton c
 are recorded in `sources.json`, `debian/inputs.json`, and the installed
 `manifest.json`.
 
+`aurora-steam-native` recommends `aurora-proton`, so `apt install steam`
+installs it by default while keeping it optional with `--no-install-recommends`.
+
 The package is small: GE's full runtime is downloaded on first use, not included
 in the `.deb`. Before starting Steam or Aurora Play, the launcher takes a shared
 use lease, verifies the pinned archive SHA-256, extracts safely in a private
