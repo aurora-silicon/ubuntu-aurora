@@ -1,34 +1,34 @@
 # Aurora Proton for native ARM64 Steam on Ubuntu
 
-`aurora-proton` ships rebuilt ARM64X `ntdll.dll`, ARM64 `ntdll.so`, `winepulse.so` and `win32u.so`, the matching
+`aurora-proton` ships rebuilt ARM64X `ntdll.dll`, ARM64 `ntdll.so`, `winepulse.so`, `win32u.so` and `wineserver`, the matching
 Aurora FEX Wine libraries (`libarm64ecfex.{dll,so}` and `libwow64fex.{dll,so}`)
 built purely from the pinned `fex-emu` fork sources, ARM64X `d3d12.dll` and
 `d3d12core.dll` built from vkd3d-proton with Aurora's Borealis patches, patched
 ARM64X and 32-bit x86 (`i386-windows`) DXVK built from `aurora-silicon/dxvk`, the attributed LGPL SVE/SME signal-record guard, licences and pinned GE-Proton11-9
-metadata. It rebuilds `ntdll.dll`, `ntdll.so`, `winepulse.so` and `win32u.so` after GE's complete
+metadata. It rebuilds `ntdll.dll`, `ntdll.so`, `winepulse.so`, `win32u.so` and `wineserver` after GE's complete
 Wine-Staging and Wine patch preparation (including the `win32u` Vulkan VR
 extension NULL-`getenv` guard from `aurora-steam-native`), and builds the FEX Wine DLL + Unix
-library pairs from FEX `aa9bc3c5009a`, the commit debian-aurora uses. The host
+library pairs from FEX `5e6559c6aaba`, matching `fex-emu`. The host
 `fex-emu` package has its own pin, because Proton loads these libraries inside
 Wine instead of using the host emulator.
 
 Both halves of ntdll use the same prepared Wine tree. The Unix patches
-cover alert futexes, adaptive spin, syscall dispatch, virtual queries and
-aborted uninterrupted sections. Sustained explicit `NtYieldExecution` calls
-back off on Linux ARM64 while internal wait yields retain their original
-behavior. The PE patches add EL0 counter reads,
+cover alert futexes, adaptive spin, syscall dispatch, virtual queries,
+aborted uninterrupted sections, win32u message-poll yield, shared unaligned
+image sections and Wine lock/sync contention fixes. Sustained explicit
+`NtYieldExecution` calls back off on Linux ARM64 while internal wait yields
+retain their original behavior. The PE patches add EL0 counter reads,
 GE-Proton11-9 fast wakeups and unwind caching. GE already uses the same
-`0xcd0` exception frame on ARM64EC and x64. The manifest records the patch
-order, the source commit for the backoff patch and both replacement hashes.
-The other eight patches and the GE-Proton11-9 ABI verifier come from
-`44e93652cd06`. The newer Steam Native tree no longer includes the
-GE-specific fast-wake patch or verifier.
+`0xcd0` exception frame on ARM64EC and x64. All fifteen ntdll patches and the
+GE-Proton11-9 ABI verifier come from unified `aurora-steam-native`
+`4d4e948f9119`, and the manifest records the patch order, source commit and
+replacement hashes.
 
 The build checks that both ARM64X and ARM64EC views retain CHPE metadata
 and GE's exports, adding only `__wine_qpc_arm64_info`. It rejects imports,
 delay imports and new import thunks in `ntdll.dll`.
 
-DXVK is built from `aurora-silicon/dxvk` (`fb4a2e5c86a5`), which includes
+DXVK is built from `aurora-silicon/dxvk` (`530c4915029d`), which includes
 Aurora's Borealis optimizations (storage OOM and event-query routing,
 `VK_ERROR_DEVICE_LOST` unblocking, direct swapchain present and pre-acquire
 offscreen flush, D3D11 `GetData` flush avoidance and `DiscardSlice`/`Map` null

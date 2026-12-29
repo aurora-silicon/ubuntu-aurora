@@ -35,7 +35,7 @@ def download_verified(url, expected_sha256, target, retries=3):
         part = Path(part_name)
         try:
             with os.fdopen(fd, 'wb') as output:
-                request = urllib.request.Request(url, headers={'User-Agent': 'debian-aurora-builder'})
+                request = urllib.request.Request(url, headers={'User-Agent': 'ubuntu-aurora-builder'})
                 with urllib.request.urlopen(request, timeout=300) as response:
                     shutil.copyfileobj(response, output, 1024 * 1024)
             observed = sha256_file(part)

@@ -1,12 +1,12 @@
 {
   "source": "fex-emu",
-  "version": "2610+git202612281554.c6ff9e8937e-1",
+  "version": "2610+git202612290113.5e6559c6aab-1",
   "kind": "upstream",
   "upstream": {
     "git": "fex-emu",
     "submodules": true
   },
-  "changes": "Bump aurora-silicon/fex to c6ff9e8937ea (#333 code-cache validation + R4/R5 JIT/WinRT/DiskCache/AFP fixes).",
+  "changes": "Bump aurora-silicon/fex to 5e6559c6aaba (#333 code-cache validation, R4/R5 JIT/WinRT/DiskCache/AFP fixes, and #564-#570 ARM64EC/DiskCache/AVXHighPromotion/Arm64 i64Bit vector shift fixes).",
   "alarm": [
     "fex-emu",
     "fex-emu-steam"

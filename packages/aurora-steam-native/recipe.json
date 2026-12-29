@@ -1,11 +1,11 @@
 {
   "source": "aurora-steam-native",
-  "version": "1:0+git202612281621.4cdbcf763c3-1",
+  "version": "1:0+git202612290830.4d4e948f911-1",
   "kind": "upstream",
   "upstream": {
     "pin": "aurora-steam-native"
   },
-  "changes": "Bump aurora-steam-native to 4cdbcf763c35 (aurora-fex-vk, aurora-core-pinner, aurora-cpu-topology #98, Wayland default, GE-Proton11-9 Wine lock patches #97).",
+  "changes": "Bump aurora-steam-native to 4d4e948f9119 (aurora-fex-vk, aurora-core-pinner, aurora-cpu-topology #98, GE-Proton11-9 Wine lock patches #97, X11 default leaving PROTON_ENABLE_WAYLAND unset #102).",
   "alarm": [
     "aurora-steam-native",
     "steam"

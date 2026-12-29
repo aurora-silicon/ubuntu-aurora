@@ -265,7 +265,7 @@ class AuroraProtonRecipeTests(unittest.TestCase):
             ge_archive = inputs_dir / 'GE-Proton11-9-aarch64.tar.gz'
             ge_archive.write_bytes(ge_bytes)
 
-            # Write all 20 replacement payloads.
+            # Write all 21 replacement payloads.
             payloads = {
                 'ntdll.so': b'new-ntdll',
                 'ntdll.dll': b'new-pe',
