@@ -5,7 +5,7 @@
   "upstream": {
     "pin": "aurora-steam-native"
   },
-  "changes": "Bump aurora-steam-native to 4d4e948f9119 (aurora-fex-vk, aurora-core-pinner, aurora-cpu-topology #98, GE-Proton11-9 Wine lock patches #97, X11 default leaving PROTON_ENABLE_WAYLAND unset #102).",
+  "changes": "Bump aurora-steam-native to 4d4e948f9119 (aurora-fex-vk, aurora-core-pinner, aurora-cpu-topology #98, GE-Proton11-9 Wine lock patches #97, X11 default leaving PROTON_ENABLE_WAYLAND unset #102).\nPrepare Aurora Proton on the first start and use it for Windows games unless another tool is chosen in Steam.\nShip Remote Play decoding on Apple AVD and Vulkan shader pre-caching for Borealis.\nAdd aurora-fex-vk and aurora-core-pin.\nLink the x86 Steam SDK directories before each start, for native x86 games.\nStart host programs such as xdg-open without the client's libraries.\nGive Steam the caller's umask and cut its console log to 8 MiB at each start.",
   "alarm": [
     "aurora-steam-native",
     "steam"
