@@ -115,6 +115,10 @@ Native arm64 builds are complete and are the reference; none has run here.
 
 ## mesa-aurora-fex-guest
 
+The guest can append `+guestN` to the host version for packaging changes.
+The two driver dependencies use the exact host version without this suffix.
+The first such revision adds x86-64 `ldconfig` to the guest layer for Steam.
+
 The x86 Mesa that FEX's guests load, from the same Mesa commit as the host
 `mesa`. Design for Debian:
 
