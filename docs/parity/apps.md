@@ -336,8 +336,8 @@ blender --background --factory-startup -noaudio --python-exit-code 1 \
   --python-expr 'import _cycles; assert _cycles.with_embree'
 ```
 
-The stock arm64 package reports Embree disabled. Native rebuild and render
-verification are pending.
+The stock arm64 package reports Embree disabled. The rebuilt package
+reports it enabled and passed three rounds of CPU renders on an M4 Air.
 
 ### Open Image Denoise
 
