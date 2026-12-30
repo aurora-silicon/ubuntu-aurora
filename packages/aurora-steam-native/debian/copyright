@@ -18,6 +18,11 @@ Files: debian/*
 Copyright: 2026 Aurora Silicon
 License: MIT
 
+Files: debian/60-steam-input.rules
+Copyright: 2018-2026 Valve Software
+License: MIT
+Comment: From https://github.com/ValveSoftware/steam-devices commit 22ec85e5ff5ea2e15c56d71a41bcbef46356cd60.
+
 License: MIT
  Permission is hereby granted, free of charge, to any person obtaining a copy
  of this software and associated documentation files (the "Software"), to deal

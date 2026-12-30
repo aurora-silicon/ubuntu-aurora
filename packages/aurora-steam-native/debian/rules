@@ -77,6 +77,7 @@ override_dh_auto_install:
 	ln -s ../lib/aurora-steam-native/bin/aurora-core-pin debian/aurora-steam-native/usr/bin/aurora-core-pin
 	install -D -m755 debian/steam.aurora debian/steam/usr/bin/steam
 	install -D -m644 debian/steam.desktop debian/steam/usr/share/applications/steam.desktop
+	install -D -m644 debian/60-steam-input.rules debian/steam/usr/lib/udev/rules.d/60-aurora-steam-input.rules
 
 override_dh_auto_clean:
 	$(MAKE) -C remote-play clean

@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+# Steam Input makes its virtual gamepads through /dev/uinput. Until the module
+# loads that is a static node, whose permissions udev sets only when it starts.
+# Reload udev rules so 60-steam-input.rules takes effect immediately, then load
+# uinput and trigger udev so controllers work before the next boot.
+if [ "$1" = configure ] && [ -S /run/udev/control ] && ! systemd-detect-virt -q --chroot; then
+	udevadm control --reload-rules || :
+	modprobe -q uinput || :
+	udevadm trigger --sysname-match=uinput || :
+fi
+
+#DEBHELPER#
