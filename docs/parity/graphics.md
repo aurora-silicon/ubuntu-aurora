@@ -318,7 +318,9 @@ aurora-userpages, fex-emu, fex-emu-steam, gir1.2-adw-1, gir1.2-gtk-4.0,
 libgtk2.0-0t64, libibus-1.0-5, libopenal1, lsof, mesa-aurora-fex-guest,
 mesa-vulkan-drivers, python3, python3-gi and util-linux so Steam, Aurora Play,
 Aurora Proton, Vulkan and FEX compatibility tooling install reliably even with
-`--no-install-recommends`. Recommends libnotify-bin and mangohud. steam
+`--no-install-recommends`. Recommends libnotify-bin and suggests mangohud
+(mangohud lives in Ubuntu universe, so keeping it in Suggests avoids holding
+back Steam upgrades when universe is disabled). steam
 depends on aurora-gamemode, kmod, python3, systemd and udev, ships Valve's
 MIT-licensed Steam Input udev rules as `60-aurora-steam-input.rules` (since
 Ubuntu `multiverse` is disabled in `images/base.json`, without declaring any
