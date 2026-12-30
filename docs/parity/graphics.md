@@ -250,9 +250,13 @@ coprocessor, not host code (linux-aurora depends on it by this name).
 
 Aurora's FEX fork at 0c08727ae4c with its submodules, alarm-aurora's three
 patches (all apply unchanged), built with clang and lld, LTO,
-`-DTUNE_CPU=none`, no thunks, OVERRIDE_VERSION `FEX-2610-aurora-g0c08727`,
-plus the separate Steam compatibility tool build ("FEX (Aurora)",
-fex-emu-steam, in `/usr/share/steam/compatibilitytools.d/fex-aurora`).
+`-DTUNE_CPU=none`, OVERRIDE_VERSION `FEX-2610-aurora-g0c08727`, plus the
+separate Steam compatibility tool build ("FEX (Aurora)", fex-emu-steam, in
+`/usr/share/steam/compatibilitytools.d/fex-aurora`). Native arm64 builds also
+build standalone `thunkgen` and the 64-bit Vulkan host/guest thunk pair
+(`libvulkan-host.so` and `libvulkan-guest.so`) and ship them inside
+`fex-emu-steam` at the `ConfigTemplate.json` paths so `aurora-fex-vk --check`
+and SteamLinuxRuntime_4 Vulkan thunking work.
 
 Deviations:
 
