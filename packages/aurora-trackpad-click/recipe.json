@@ -1,0 +1,11 @@
+{
+  "source": "aurora-trackpad-click",
+  "version": "0.1+git20261221.2470925-1",
+  "kind": "upstream",
+  "upstream": {
+    "url": "https://codeload.github.com/aurora-silicon/aurora-platform/tar.gz/247092514989d1ef0369686ed8ad9bc322a41759",
+    "sha256": "7f1e8c0d96300548859330fb4b7db2e2fab9d75b79e7b7488143e59910ae16ba"
+  },
+  "changes": "Use the merged aurora-platform source for the trackpad helper. The installed helper and its policy are unchanged.",
+  "alarm": ["gnome-control-center-aurora"]
+}

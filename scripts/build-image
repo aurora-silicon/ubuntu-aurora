@@ -176,10 +176,10 @@ case $desktop in
   kde) recommends=--install-recommends
     packages+=(kwin-wayland iio-sensor-proxy kde-plasma-desktop plasma-workspace-wallpapers kubuntu-settings-desktop kinfocenter
       plasma-login-manager konsole dolphin plasma-nm firefox xdg-desktop-portal-kde plasma-setup plymouth
-      plymouth-theme-aurora gamemode aurora-gamemode sddm-);;
+      plymouth-theme-aurora aurora-trackpad-click gamemode aurora-gamemode sddm-);;
   gnome) recommends=--install-recommends
     packages+=(ubuntu-desktop-minimal iio-sensor-proxy gnome-extensions-app firefox gnome-backgrounds fwupd
-      aurora-gnome-topbar
+      aurora-gnome-topbar aurora-trackpad-click
       plymouth plymouth-theme-aurora gamemode aurora-gamemode
       ptyxis gnome-terminal- os-prober- cloud-init- kdump-tools-
       ubuntu-insights- ubuntu-report- whoopsie-);;

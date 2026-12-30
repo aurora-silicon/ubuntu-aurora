@@ -25,6 +25,14 @@ class DesktopPackageTests(unittest.TestCase):
         self.assertNotIn('gnome-extensions-app', kde)
         self.assertNotIn('gnome-extensions-app', base)
 
+    def test_desktop_profiles_ship_aurora_trackpad_click(self):
+        gnome = desktop_packages('gnome')
+        kde = desktop_packages('kde')
+        base = re.search(r'(?ms)^packages=\((.*?)\)\n', BUILD_IMAGE).group(1).split()
+        self.assertIn('aurora-trackpad-click', gnome)
+        self.assertIn('aurora-trackpad-click', kde)
+        self.assertNotIn('aurora-trackpad-click', base)
+
 
 if __name__ == '__main__':
     unittest.main()

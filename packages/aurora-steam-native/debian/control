@@ -6,33 +6,48 @@ Standards-Version: 4.7.2
 Build-Depends:
  debhelper-compat (= 13),
  desktop-file-utils <!nocheck>,
+ libavcodec-dev,
+ libavutil-dev,
+ libgbm-dev <!nocheck>,
+ libva-dev,
+ pkgconf:native,
  python3:native <!nocheck>
 Rules-Requires-Root: no
 Homepage: https://github.com/aurora-silicon/aurora-steam-native
 
 Package: aurora-steam-native
-Architecture: all
+Architecture: arm64
 Depends:
+ aurora-proton,
  aurora-userpages,
  fex-emu,
+ fex-emu-steam,
+ gir1.2-adw-1,
+ gir1.2-gtk-4.0,
  libgtk2.0-0t64,
  libibus-1.0-5,
  libopenal1,
  lsof,
- python3,
- ${misc:Depends}
-Recommends:
- gir1.2-adw-1,
- gir1.2-gtk-4.0,
- libnotify-bin,
  mesa-aurora-fex-guest,
  mesa-vulkan-drivers,
- python3-gi
+ python3,
+ python3-gi,
+ util-linux,
+ ${misc:Depends},
+ ${shlibs:Depends}
+Recommends:
+ libnotify-bin,
+ mangohud
 Description: Valve's native ARM64 Steam client in a 4 KiB page process tree
  Starts Valve's native ARM64 Linux Steam client through `userpages 4k`, so
  Steam, its runtime, Proton, FEX and the games it starts get the 4 KiB pages
- they assume on Aurora's 16 KiB page kernels. Includes Aurora Play, a small
- launcher for the installed games.
+ they assume on Aurora's 16 KiB page kernels. Includes Aurora Play, the
+ aurora-fex-vk SteamLinuxRuntime_4 Borealis Vulkan thunk wrapper, and the
+ aurora-core-pin heterogeneous Apple Silicon thread pinner.
+ .
+ When aurora-proton is installed, both steam and aurora-play prepare a writable
+ per-user Aurora Proton compatibility tool on first launch and expose it via
+ STEAM_EXTRA_COMPAT_TOOLS_PATHS.
  .
  Valve's runtime carries libibus and lsof for x86 only; the ARM64 client
  takes them from the system. Its interface needs OpenAL. Nothing from Valve is
@@ -43,8 +58,10 @@ Architecture: all
 Depends:
  aurora-gamemode,
  aurora-steam-native (= ${binary:Version}),
+ kmod,
  python3,
  systemd,
+ udev,
  ${misc:Depends}
 Conflicts: steam-installer, steam-launcher
 Description: Steam for Aurora (native ARM64 client)
@@ -52,6 +69,11 @@ Description: Steam for Aurora (native ARM64 client)
  ARM64 Linux client for the current user from Valve's CDN, checked against
  Valve's manifest, then starts it in a 4 KiB page process tree. The kernel
  must be booted with user4k=on (the default on Aurora images).
+ .
+ Ships Valve's MIT-licensed Steam Input udev rules as
+ 60-aurora-steam-input.rules and loads uinput on installation so game
+ controllers and Steam Input work for the active local user without enabling
+ Ubuntu multiverse or conflicting with Ubuntu's steam-devices package.
  .
  Games it starts run under GameMode when gamemoded is available; set
  AURORA_STEAM_GAMEMODE=0 in the environment to start them without it.

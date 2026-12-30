@@ -18,6 +18,7 @@ ones was a cross build (`build-package --cross`) on amd64.
 | plymouth | plymouth | plymouth, plymouth-themes, plymouth-label, plymouth-x11, libplymouth5, libplymouth-dev | rebuild | 26.134.222-1+aurora1 | built (cross) |
 | plymouth-theme-aurora | plymouth-theme-aurora | plymouth-theme-aurora (all) | native | 1 | built (emulated) |
 | aurora-gnome-topbar | aurora-gnome-topbar | aurora-gnome-topbar (all) | native | 5 | built (GDM user `gdm`; installed by `ubuntu-gnome`) |
+| gnome-control-center-aurora (trackpad helper) | aurora-trackpad-click | aurora-trackpad-click (all) | upstream | 0.1+git20261221.2470925-1 | recipe (installed by `ubuntu-gnome` and KDE profiles) |
 | aurora-logos | aurora-logos | aurora-logos (all) | native | 1 | built |
 | power-profiles-daemon | power-profiles-daemon | power-profiles-daemon | rebuild | 0.30-2+aurora2 | recipe (emulated build pending) |
 | upower-aurora | upower | upower, libupower-glib3, libupower-glib-dev, gir1.2-upowerglib-1.0, upower-doc, upower-tests | rebuild | 1.91.5-1+aurora2 | built (cross) |
