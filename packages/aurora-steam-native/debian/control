@@ -58,8 +58,10 @@ Architecture: all
 Depends:
  aurora-gamemode,
  aurora-steam-native (= ${binary:Version}),
+ kmod,
  python3,
  systemd,
+ udev,
  ${misc:Depends}
 Conflicts: steam-installer, steam-launcher
 Description: Steam for Aurora (native ARM64 client)
@@ -67,6 +69,11 @@ Description: Steam for Aurora (native ARM64 client)
  ARM64 Linux client for the current user from Valve's CDN, checked against
  Valve's manifest, then starts it in a 4 KiB page process tree. The kernel
  must be booted with user4k=on (the default on Aurora images).
+ .
+ Ships Valve's MIT-licensed Steam Input udev rules as
+ 60-aurora-steam-input.rules and loads uinput on installation so game
+ controllers and Steam Input work for the active local user without enabling
+ Ubuntu multiverse or conflicting with Ubuntu's steam-devices package.
  .
  Games it starts run under GameMode when gamemoded is available; set
  AURORA_STEAM_GAMEMODE=0 in the environment to start them without it.

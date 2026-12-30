@@ -319,7 +319,12 @@ libgtk2.0-0t64, libibus-1.0-5, libopenal1, lsof, mesa-aurora-fex-guest,
 mesa-vulkan-drivers, python3, python3-gi and util-linux so Steam, Aurora Play,
 Aurora Proton, Vulkan and FEX compatibility tooling install reliably even with
 `--no-install-recommends`. Recommends libnotify-bin and mangohud. steam
-depends on aurora-gamemode, python3 and systemd and conflicts with Debian's
+depends on aurora-gamemode, kmod, python3, systemd and udev, ships Valve's
+MIT-licensed Steam Input udev rules as `60-aurora-steam-input.rules` (since
+Ubuntu `multiverse` is disabled in `images/base.json`, without declaring any
+`Provides`/`Conflicts`/`Replaces` on `steam-devices` so existing installs that
+already carry Ubuntu's `steam-devices` upgrade cleanly and keep
+`60-steam-vr.rules`), loads `uinput` on live installs, and conflicts with
 steam-installer and steam-launcher (same /usr/share/applications/steam.desktop;
 they are x86 only). Epoch 1, as alarm-aurora's: steam-devices declares
 relations on `steam (<< 1.0.0.51-1~)`, which an unversioned 0+git would match.
