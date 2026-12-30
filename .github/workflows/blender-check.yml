@@ -1,0 +1,14 @@
+name: Native Blender package check
+on:
+  push:
+    branches: [ci/blender-embree-20261231]
+permissions:
+  contents: read
+jobs:
+  package:
+    uses: ./.github/workflows/package-level.yml
+    permissions: {actions: read, checks: read, contents: read, id-token: write, attestations: write}
+    with:
+      level: 0
+      packages: '[{"name":"blender","runner":"ubuntu-24.04-arm"}]'
+      package-plan: '{}'
