@@ -37,3 +37,12 @@ class SteamGuestTests(unittest.TestCase):
         self.assertNotIn("mangohud", recommends)
         self.assertNotIn("mangohud", depends)
         self.assertIn("libnotify-bin", recommends)
+
+    def test_launcher_depends_on_fex_rootfs(self):
+        launcher = self._launcher_stanza()
+        depends = [dep.strip() for dep in launcher["Depends"].split(",") if dep.strip()]
+        recommends = launcher.get("Recommends", "")
+        suggests = launcher.get("Suggests", "")
+        self.assertIn("fex-emu-rootfs-ubuntu | fex-emu-rootfs", depends)
+        self.assertNotIn("fex-emu-rootfs", recommends)
+        self.assertNotIn("fex-emu-rootfs", suggests)
