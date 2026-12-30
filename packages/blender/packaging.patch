@@ -7,6 +7,12 @@
 +               libembree-dev [amd64 arm64],
                 libepoxy-dev,
                 libfftw3-dev,
+@@ -38,4 +38,5 @@
+                libopencolorio-dev (>= 2.5.0),
+                libopenexr-dev (>= 2.2.0),
++               libopenimagedenoise-dev,
+                libopenimageio-dev (>= 2.5.0),
+                libopenjp2-7-dev,
 --- a/debian/rules
 +++ b/debian/rules
 @@ -7 +7 @@

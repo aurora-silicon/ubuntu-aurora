@@ -1,7 +1,7 @@
 {
   "source": "blender",
-  "version": "5.0.1+dfsg-1ubuntu1+aurora1",
+  "version": "5.0.1+dfsg-1ubuntu1+aurora2",
   "kind": "rebuild",
   "debian": {"source": "blender", "version": "5.0.1+dfsg-1ubuntu1"},
-  "changes": "Build Cycles with Embree on arm64. Backport the libembree-dev dependency and architecture list from 5.0.1+dfsg-5."
+  "changes": "Build Cycles with Embree on arm64. Build Cycles with the Open Image Denoise CPU filter on arm64."
 }

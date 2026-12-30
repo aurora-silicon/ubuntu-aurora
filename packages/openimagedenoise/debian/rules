@@ -1,0 +1,12 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	dh_auto_configure -- \
+		-DOIDN_DEVICE_CPU=ON \
+		-DOIDN_APPS=OFF \
+		-DOIDN_INSTALL_DEPENDENCIES=OFF \
+		-DCMAKE_SKIP_INSTALL_RPATH=ON \
+		-DCMAKE_INSTALL_DOCDIR=share/doc/libopenimagedenoise2
