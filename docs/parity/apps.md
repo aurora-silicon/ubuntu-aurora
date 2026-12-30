@@ -345,9 +345,17 @@ Blender 5.0.1 pins Open Image Denoise 2.3.3. This version builds with
 Ubuntu 26.04's ISPC 1.28.2 and oneTBB 2022.3.0. Build openimagedenoise
 before blender. The CPU library and development packages cross-built for
 arm64 and both source packages prepared successfully. The installed
-Blender check is pending.
+Blender check and CPU renders passed on arm64.
 
 ```sh
 blender --background --factory-startup -noaudio --python-exit-code 1 \
   --python-expr 'import _cycles; assert _cycles.with_embree and _cycles.with_openimagedenoise'
 ```
+
+ISPC can select SVE instructions on the build host even for a NEON
+target. Keep the explicit Armv8-A CPU setting. Check the installed
+package on a machine without SVE by rendering a frame with Cycles on
+the CPU and Open Image Denoise enabled. The feature check above
+does not execute the filter. The arm64 packages passed three rounds
+each on Classroom and Monster Under the Bed, with 16 and 32 samples
+denoised and 32 and 192 samples unfiltered.
