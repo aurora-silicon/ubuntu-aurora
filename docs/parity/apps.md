@@ -324,3 +324,17 @@ three pacman hooks.
    emulated builds).
 4. `aurora-keep-config` and `aurora-omarchy-polkit` are n/a.
 
+
+## Blender on Ubuntu 26.04
+
+The Blender rebuild keeps Ubuntu 26.04's 5.0.1 source and adds the arm64
+Embree build dependency and Cycles setting from 5.0.1+dfsg-5. Check the
+installed package with the following command.
+
+```sh
+blender --background --factory-startup -noaudio --python-exit-code 1 \
+  --python-expr 'import _cycles; assert _cycles.with_embree'
+```
+
+The stock arm64 package reports Embree disabled. Native rebuild and render
+verification are pending.
