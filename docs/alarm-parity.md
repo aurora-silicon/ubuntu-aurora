@@ -90,7 +90,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | libinput, libinput-tools | libinput | rebuild | recipe | recipe |
 | aurora-neo-platform-config | aurora-neo-platform-config | upstream | 0.1.0-3 | built |
 | aurora-m5-platform-config | aurora-m5-platform-config | native | 2 | built |
-| aurora-wifi-firmware | aurora-wifi-firmware | upstream | 0.3-12 | built |
+| aurora-wifi-firmware | aurora-wifi-firmware | upstream | 0.3-13 | built |
 
 ## Networking, storage and applications
 
