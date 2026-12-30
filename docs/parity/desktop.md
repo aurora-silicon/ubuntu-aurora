@@ -126,12 +126,25 @@ mode's highest rate). Its context is regenerated from Ubuntu's tree, since dpkg-
 symbol, `clutter_frame_clock_set_hold_max_refresh_rate`, so `packaging.patch`
 adds it to `debian/libmutter-18-0.symbols` for `DPKG_GENSYMBOLS_CHECK_LEVEL = 4`.
 
-On a 13-inch M4 Air the panel's 2560x1664 preferred mode originally
-jumped from 133% to 200%. Patch 0013 derives a 1460x949 desktop from
-that mode without changing the output timing. Patch 0014 requests a
-2x Wayland buffer when rounding the scale down to the nearest 1/120
-would otherwise stretch it. This costs about 31% more buffer pixels
-at this setting for a full-screen GTK 4 client.
+Patch 0013 adds a scale near 175% when the built-in display's preferred
+mode yields integer logical dimensions on both axes. Mutter still chooses
+the default by DPI and respects saved settings. External displays keep
+their existing scale choices.
+
+Fresh GNOME Wayland sessions with simulated built-in panels gave these
+defaults before and after the patch.
+
+| Panel | Preferred mode | Before | After | New choice |
+| --- | --- | --- | --- | --- |
+| 13-inch MacBook Air (M2, M3, M4) | 2560x1664 | 133% | 175% | 1460x949 |
+| 13-inch MacBook Air (M1) and MacBook Pro (M1, M2) | 2560x1600 | 167% | 167% | 1464x915 |
+| 16-inch MacBook Pro with the notch area hidden | 3456x2160 | 200% | 200% | None |
+
+At 3456x2160 the candidate width rounds to 1975.99988 in single precision,
+so the integer check rejects it. On a physical M4 Air (J713), patch 0014
+requested a 2x Wayland buffer at 175% to avoid stretching a smaller buffer.
+A fullscreen GTK 4 client drew 2920x1898, about 31% more pixels than with
+the layout change alone.
 
 ## gnome-settings-daemon
 
