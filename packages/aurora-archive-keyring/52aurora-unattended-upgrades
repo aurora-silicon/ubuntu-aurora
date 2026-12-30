@@ -44,6 +44,7 @@ Unattended-Upgrade::Package-Blacklist {
   "libpam-fprintd$";
   "libpipewire-";
   "libplymouth";
+  "libpowerdevilcore2$";
   "librust-cbindgen-dev$";
   "libspa-0\.2-";
   "libudisks2-";
@@ -56,6 +57,7 @@ Unattended-Upgrade::Package-Blacklist {
   "pipewire";
   "plymouth";
   "power-profiles-daemon$";
+  "powerdevil";
   "resources$";
   "speakersafetyd$";
   "udisks2";
