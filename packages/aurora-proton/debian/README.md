@@ -18,11 +18,13 @@ aborted uninterrupted sections, win32u message-poll yield, shared unaligned
 image sections and Wine lock/sync contention fixes. Sustained explicit
 `NtYieldExecution` calls back off on Linux ARM64 while internal wait yields
 retain their original behavior. The PE patches add EL0 counter reads,
-GE-Proton11-9 fast wakeups and unwind caching. GE already uses the same
-`0xcd0` exception frame on ARM64EC and x64. All fifteen ntdll patches and the
+GE-Proton11-9 fast wakeups, unwind caching and ARM64EC `EcCodeBitMap` bounds
+checking against `HighestUserAddress`. GE already uses the same
+`0xcd0` exception frame on ARM64EC and x64. Fifteen ntdll patches and the
 GE-Proton11-9 ABI verifier come from unified `aurora-steam-native`
-`4d4e948f9119`, and the manifest records the patch order, source commit and
-replacement hashes.
+`4d4e948f9119`, with the vendored `EcCodeBitMap` bounds check from
+`aurora-silicon/wine#4`; the manifest records the patch order, source commit,
+commit override and replacement hashes.
 
 The build checks that both ARM64X and ARM64EC views retain CHPE metadata
 and GE's exports, adding only `__wine_qpc_arm64_info`. It rejects imports,
