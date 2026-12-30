@@ -38,8 +38,10 @@ class MediaHwOffloadDefaultsTests(unittest.TestCase):
         self.assertIn('install -Dm644 90-aurora-vaapi $(PKG)/etc/chromium.d/90-aurora-vaapi', rules)
 
     def test_mpv_conf_is_left_to_ubuntus_mpv(self):
-        # dpkg refuses to unpack mpv while another package owns this file.
-        self.assertNotIn('/etc/mpv', (PKG / 'debian/rules').read_text())
+        # dpkg refuses to unpack mpv while another package owns /etc/mpv/mpv.conf.
+        rules = (PKG / 'debian/rules').read_text()
+        self.assertNotIn('/etc/mpv/mpv.conf', rules)
+        self.assertIn('install -Dm644 mpv-config $(PKG)/etc/mpv/config', rules)
         # Upgrades have to give up the file that 1.17 to 1.36 installed.
         self.assertIn('rm_conffile /etc/mpv/mpv.conf 1.37~\n',
                       (PKG / 'debian/aurora-system-fixes.maintscript').read_text())
