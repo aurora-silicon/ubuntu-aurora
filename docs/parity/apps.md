@@ -195,6 +195,7 @@ alarm-aurora; Debian testing has bluez 5.88). Every file:
 | 60-aurora-gpu-switcheroo.hwdb | /usr/lib/udev/hwdb.d/ | added (1.16): Apple Silicon platform GPU names for switcheroo-control |
 | 90-aurora-vaapi | /etc/chromium.d/ | added (1.17): enables Chromium VA-API hardware encode and GL decode (`AcceleratedVideoEncoder,AcceleratedVideoDecodeLinuxGL,ChromeOSHWVBREncoding`) via `libva-v4l2-request` without clobbering an explicit `--enable-features=` or `AURORA_CHROMIUM_VAAPI=0` |
 | mpv.conf | removed in 1.37 | Ubuntu's `mpv` ships `/etc/mpv/mpv.conf` itself, with `hwdec=vaapi`; two packages with the same file cannot be installed together |
+| mpv-config | /etc/mpv/config | added (1.38): `hwdec=auto-safe`, `vulkan-async-compute=no`, `vulkan-async-transfer=no`, and `[aurora-sdr]` disabling `target-colorspace-hint` on SDR video while preserving HDR passthrough (matching fedora-aurora and alarm-aurora); `mpv` reads `/etc/mpv/config` before Ubuntu's `/etc/mpv/mpv.conf` with no dpkg conflict |
 | malcontent-signal.conf | (malcontent-timerd, -timer-extension-agent, -webd) | dropped: Debian testing has malcontent 0.13.1, which has none of these units (they came with malcontent 0.14). Bring back once Debian ships 0.14 without upstream af8226a7d3c3 |
 | malcontent-webd-update-signal.conf | (malcontent-webd-update) | dropped, same reason |
 | LICENSE | debian/copyright | MIT |
