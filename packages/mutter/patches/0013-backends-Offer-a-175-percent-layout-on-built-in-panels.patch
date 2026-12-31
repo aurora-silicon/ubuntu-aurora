@@ -1,0 +1,31 @@
+Subject: [PATCH] backends: Offer an integral 175% layout on built-in panels
+
+When the usual fractions leave a gap around 175%, derive the closest
+integral layout from the preferred mode's aspect ratio. For example,
+2560x1664 has a common factor of 128. Using 73 units of the reduced
+aspect ratio gives a 1460x949 desktop. Only advertise a new scale if
+it rounds to 175% and passes the same size and integer constraints.
+
+--- a/src/backends/meta-monitor.c
++++ b/src/backends/meta-monitor.c
+@@ -2606,6 +2606,20 @@
+                   supported_scales,
+                   NULL);
+
++  /* Both logical axes must be integer multiples of the reduced aspect. */
++  if (max_denominator > 1 && meta_monitor_is_builtin (monitor) &&
++      monitor_mode == meta_monitor_get_preferred_mode (monitor))
++    {
++      unsigned int factor = highest_common_factor (width, height);
++      float scale = factor / roundf (factor / 1.75f);
++
++      if (scale != 1.75f && roundf (scale * 100) == 175 &&
++          floorf (width / scale) == width / scale &&
++          floorf (height / scale) == height / scale &&
++          is_scale_valid_for_size (width, height, scale))
++        g_array_append_val (supported_scales, scale);
++    }
++
+   g_array_sort (supported_scales, compare_floats);
+
+   if (supported_scales->len == 0)

@@ -1,0 +1,19 @@
+Subject: [PATCH] wayland: Avoid undersampling inexact fractional scales
+
+The 128/73 scale rounds to 210/120 on the wire. A full-screen client
+then draws 2555 pixels across a 2560-pixel output. Request the next
+integer buffer scale if rounding would undersample the output. Leave
+scales that round-trip through the protocol alone.
+
+--- a/src/wayland/meta-wayland-fractional-scale.c
++++ b/src/wayland/meta-wayland-fractional-scale.c
+@@ -162,6 +162,9 @@
+     return;
+
+   wire_scale = (int) round (scale * 120);
++  if (wire_scale / 120.0 < scale - FLT_EPSILON)
++    wire_scale = (int) ceil (scale) * 120;
++
+   wp_fractional_scale_v1_send_preferred_scale (surface->fractional_scale.resource,
+                                                wire_scale);
+   surface->fractional_scale.scale = scale;
