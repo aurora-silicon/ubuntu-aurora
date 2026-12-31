@@ -1,0 +1,41 @@
+From 353c918355dda95395e65cfb0c7e768988246bca Mon Sep 17 00:00:00 2001
+From: Marek Hajduczenia <179187-mhajduczenia@users.noreply.gitlab.gnome.org>
+Date: Thu, 24 Dec 2026 09:16:06 -0700
+Subject: [PATCH 6/6] memory: show N/A when the memory speed is unknown
+
+When SMBIOS lists memory devices without a speed (e.g. the tables that the
+Aurora boot loader generates on Apple Silicon Macs), the speed was shown as
+0 MT/s. Ignore missing or zero speeds and show N/A.
+---
+ src/ui/pages/memory.rs | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/src/ui/pages/memory.rs b/src/ui/pages/memory.rs
+index 52ddb4f..ba6ea18 100644
+--- a/src/ui/pages/memory.rs
++++ b/src/ui/pages/memory.rs
+@@ -220,7 +220,8 @@ impl ResMemory {
+         let speed = memory_devices
+             .iter()
+             .filter(|md| md.installed)
+-            .map(|md| md.speed_mts.unwrap_or(0))
++            .filter_map(|md| md.speed_mts)
++            .filter(|speed| *speed > 0)
+             .max();
+ 
+         let form_factor = memory_devices.iter().find(|md| md.installed).map_or_else(
+@@ -261,9 +262,9 @@ impl ResMemory {
+         imp.slots_used
+             .set_subtitle(&i18n_f("{} of {}", &[slots_used.as_str(), slots.as_str()]));
+ 
+-        imp.speed.set_subtitle(&i18n_f(
+-            "{} MT/s",
+-            &[&speed.map_or_else(|| i18n("N/A"), |i| i.to_string())],
++        imp.speed.set_subtitle(&speed.map_or_else(
++            || i18n("N/A"),
++            |speed| i18n_f("{} MT/s", &[&speed.to_string()]),
+         ));
+ 
+         imp.form_factor.set_subtitle(&form_factor);
+-- 
+2.53.0

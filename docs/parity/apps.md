@@ -194,7 +194,7 @@ alarm-aurora; Debian testing has bluez 5.88). Every file:
 | nm-dispatcher-persist.conf | /usr/lib/systemd/system/NetworkManager-dispatcher.service.d/50-aurora-persist.conf | kept; `ExecStart=/usr/lib/nm-dispatcher` changed to `/usr/libexec/nm-dispatcher` (Debian's libexecdir) |
 | 60-aurora-gpu-switcheroo.hwdb | /usr/lib/udev/hwdb.d/ | added (1.16): Apple Silicon platform GPU names for switcheroo-control |
 | 90-aurora-vaapi | /etc/chromium.d/ | added (1.17): enables Chromium VA-API hardware encode and GL decode (`AcceleratedVideoEncoder,AcceleratedVideoDecodeLinuxGL,ChromeOSHWVBREncoding`) via `libva-v4l2-request` without clobbering an explicit `--enable-features=` or `AURORA_CHROMIUM_VAAPI=0` |
-| mpv.conf | /etc/mpv/ | added (1.17): `hwdec=auto-safe` (matching fedora-aurora; Debian's `mpv` ships no `/etc/mpv/mpv.conf`) |
+| mpv.conf | removed in 1.37 | Ubuntu's `mpv` ships `/etc/mpv/mpv.conf` itself, with `hwdec=vaapi`; two packages with the same file cannot be installed together |
 | malcontent-signal.conf | (malcontent-timerd, -timer-extension-agent, -webd) | dropped: Debian testing has malcontent 0.13.1, which has none of these units (they came with malcontent 0.14). Bring back once Debian ships 0.14 without upstream af8226a7d3c3 |
 | malcontent-webd-update-signal.conf | (malcontent-webd-update) | dropped, same reason |
 | LICENSE | debian/copyright | MIT |

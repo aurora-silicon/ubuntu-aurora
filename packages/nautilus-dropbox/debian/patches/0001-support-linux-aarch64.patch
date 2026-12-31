@@ -1,0 +1,47 @@
+Description: Accept Linux aarch64 in dropbox plat() downloader
+ Dropbox publishes PGP-signed native Linux AArch64 client tarballs at
+ https://www.dropbox.com/download?plat=lnx.aarch64 (and &signature=1),
+ signed by the embedded Dropbox Automatic Signing Key. Allow aarch64
+ alongside x86_64 in plat() and cover it in dropbox_test.py.
+Author: Bartosz Nitka <niteria@gmail.com>
+Forwarded: no
+
+--- a/dropbox.in	2026-09-29 22:15:33.000000000 +0200
++++ b/dropbox.in	2026-12-30 13:02:29.141229959 +0100
+@@ -136,7 +136,7 @@
+ def plat():
+     if sys.platform.lower().startswith('linux'):
+         arch = platform.machine()
+-        if arch == 'x86_64':
++        if arch in ('x86_64', 'aarch64'):
+             plat = arch
+         else:
+             FatalVisibleError("Platform not supported")
+--- a/dropbox_test.py	2026-09-29 22:15:33.000000000 +0200
++++ b/dropbox_test.py	2026-12-30 13:02:29.141229959 +0100
+@@ -45,6 +45,25 @@
+         dropbox.plat()
+         fve_mock.assert_called()
+ 
++    def test_plat_x86_64(self):
++        with patch.object(sys, 'platform', 'linux'), \
++                patch.object(dropbox.platform, 'machine', return_value='x86_64'):
++            self.assertEqual(dropbox.plat(), 'lnx.x86_64')
++
++    def test_plat_aarch64(self):
++        with patch.object(sys, 'platform', 'linux'), \
++                patch.object(dropbox.platform, 'machine', return_value='aarch64'):
++            self.assertEqual(dropbox.plat(), 'lnx.aarch64')
++
++    @patch.object(dropbox, 'FatalVisibleError', create=True)
++    def test_plat_fails_on_unsupported_arch(self, fve_mock):
++        fve_mock.side_effect = SystemExit(1)
++        with patch.object(sys, 'platform', 'linux'), \
++                patch.object(dropbox.platform, 'machine', return_value='armv7l'):
++            with self.assertRaises(SystemExit):
++                dropbox.plat()
++        fve_mock.assert_called_once()
++
+     def test_reroll_autostart_without_config_dir(self):
+         os.listdir = MagicMock(return_value=[])
+         os.makedirs = MagicMock()

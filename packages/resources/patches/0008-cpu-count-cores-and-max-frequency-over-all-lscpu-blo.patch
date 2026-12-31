@@ -1,0 +1,120 @@
+From 08dcc0ea3b49564e9d322e091c87d23782fc5bb0 Mon Sep 17 00:00:00 2001
+From: Marek Hajduczenia <179187-mhajduczenia@users.noreply.gitlab.gnome.org>
+Date: Thu, 24 Dec 2026 09:28:59 -0700
+Subject: [PATCH 8/8] cpu: count cores and max frequency over all lscpu blocks
+
+On hybrid CPUs lscpu prints one block per core type. On an Apple M3 that is
+two blocks of 4 cores (2748 and 4056 MHz), so Resources showed 4 physical
+cores and 2.75 GHz instead of 8 and 4.06 GHz. Sum the cores of all blocks
+and take the highest max frequency; add a test with the M3 output.
+---
+ src/utils/cpu.rs | 82 +++++++++++++++++++++++++++++++++++++++---------
+ 1 file changed, 67 insertions(+), 15 deletions(-)
+
+diff --git a/src/utils/cpu.rs b/src/utils/cpu.rs
+index c7d37e6..771aad3 100644
+--- a/src/utils/cpu.rs
++++ b/src/utils/cpu.rs
+@@ -202,28 +202,37 @@ impl CpuInfo {
+                 .and_then(|capture| capture.as_str().parse().ok())
+         });
+ 
+-        let physical_cpus = RE_LSCPU_CORES.captures(lscpu_output).and_then(|captures| {
+-            captures
+-                .get(1)
+-                .and_then(|capture| capture.as_str().parse::<usize>().ok())
+-                .map(|int| int.saturating_mul(sockets.unwrap_or(1)))
++        // Hybrid CPUs (e.g. the performance and efficiency clusters of Apple Silicon) make lscpu
++        // print one block per core type, each with its own "Core(s) per socket" and "Socket(s)",
++        // so the physical cores are summed over all blocks
++        let block_sockets: Vec<usize> = RE_LSCPU_SOCKETS
++            .captures_iter(lscpu_output)
++            .filter_map(|captures| captures.get(1)?.as_str().parse().ok())
++            .collect();
++        let block_cores: Vec<usize> = RE_LSCPU_CORES
++            .captures_iter(lscpu_output)
++            .filter_map(|captures| captures.get(1)?.as_str().parse().ok())
++            .collect();
++        let physical_cpus = (!block_cores.is_empty()).then(|| {
++            block_cores
++                .iter()
++                .enumerate()
++                .map(|(i, cores)| {
++                    cores.saturating_mul(block_sockets.get(i).copied().or(sockets).unwrap_or(1))
++                })
++                .sum()
+         });
+ 
+         let virtualization = RE_LSCPU_VIRTUALIZATION
+             .captures(lscpu_output)
+             .and_then(|captures| captures.get(1).map(|capture| capture.as_str().into()));
+ 
++        // the highest "CPU max MHz" of all blocks, i.e. of the fastest core type on hybrid CPUs
+         let max_speed = RE_LSCPU_MAX_MHZ
+-            .captures(lscpu_output)
+-            .and_then(|captures| {
+-                captures.get(1).and_then(|capture| {
+-                    capture
+-                        .as_str()
+-                        .parse::<f64>()
+-                        .ok()
+-                        .map(|float| float * 1_000_000.0)
+-                })
+-            });
++            .captures_iter(lscpu_output)
++            .filter_map(|captures| captures.get(1)?.as_str().parse::<f64>().ok())
++            .map(|float| float * 1_000_000.0)
++            .reduce(f64::max);
+ 
+         Self {
+             model_name,
+@@ -431,4 +440,47 @@ mod test {
+ 
+         assert_eq!(parsed, expected)
+     }
++
++    const LSCPU_OUTPUT_HYBRID: &str = concat!(
++        "Architecture:                            aarch64\n",
++        "CPU op-mode(s):                          64-bit\n",
++        "Byte Order:                              Little Endian\n",
++        "CPU(s):                                  8\n",
++        "On-line CPU(s) list:                     0-7\n",
++        "Vendor ID:                               Apple\n",
++        "Model name:                              Apple M3\n",
++        "Model:                                   0\n",
++        "Thread(s) per core:                      1\n",
++        "Core(s) per socket:                      4\n",
++        "Socket(s):                               1\n",
++        "Stepping:                                0x2\n",
++        "CPU max MHz:                             2748.0000\n",
++        "CPU min MHz:                             744.0000\n",
++        "Model name:                              Apple M3\n",
++        "Model:                                   0\n",
++        "Thread(s) per core:                      1\n",
++        "Core(s) per socket:                      4\n",
++        "Socket(s):                               1\n",
++        "Stepping:                                0x2\n",
++        "CPU max MHz:                             4056.0000\n",
++        "CPU min MHz:                             696.0000\n",
++        "L2 cache:                                20 MiB (2 instances)\n",
++    );
++
++    #[test]
++    fn lscpu_hybrid() {
++        let parsed = CpuInfo::parse_lscpu(LSCPU_OUTPUT_HYBRID);
++
++        let expected = CpuInfo {
++            model_name: Some("Apple M3".into()),
++            architecture: Some("aarch64".into()),
++            logical_cpus: Some(8),
++            physical_cpus: Some(8),
++            sockets: Some(1),
++            virtualization: None,
++            max_speed: Some(4056000000.0),
++        };
++
++        assert_eq!(parsed, expected)
++    }
+ }
+-- 
+2.53.0

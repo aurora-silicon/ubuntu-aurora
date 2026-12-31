@@ -29,7 +29,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | libva-v4l2-request-avd | libva-v4l2-request | upstream | 1.3+r12.g961df5d-1 | built |
 | avd-fw | avd-fw | upstream | 0.1.aurora4-4 | built |
 | fex-emu (+fex-emu-steam) | fex-emu | upstream | 2610+git202612121133.83f95809e5b-1 | built |
-| aurora-steam-native (steam) | aurora-steam-native | upstream | 1:0+git202612121023.d435b60da69-1 | built |
+| aurora-steam-native (steam) | aurora-steam-native | upstream | 1:0+git202612220152.7bec4f582d9-1 | built (native arm64 CI) |
 | aurora-proton | aurora-proton | native (network, native-only) | 11.9+aurora6 | built (native arm64 CI) |
 
 ## Audio and speaker safety
@@ -43,7 +43,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | (asahi-alarm's speakersafetyd) | speakersafetyd | rebuild (Debian 3.0.0) | for the user opt-out only (`aurora-speaker-stack select speakersafetyd`) |
 | aurora-audio-legacy-speakers | aurora-audio-legacy-speakers | upstream | for the user opt-out only |
 | alsa-utils-aurora | alsa-utils | rebuild (Ubuntu) | 1.2.15.2-1ubuntu1+aurora1 | built |
-| pipewire | pipewire | rebuild (Debian) | 1.6.9-2+aurora5 | built |
+| pipewire | pipewire | rebuild (Debian) | 1.6.9-2+aurora6 | built |
 | wireplumber | wireplumber | rebuild (Debian) | 0.5.19-1+aurora1 | built (Ubuntu ships 0.5.13; `aurora-audio` needs >= 0.5.16) |
 | lsp-plugins-lv2 | lsp-plugins | rebuild (Debian) | 1.2.37-1+aurora1 | built |
 | bankstown | bankstown-lv2 | ubuntu | - | ubuntu |
@@ -59,6 +59,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | mutter-aurora | mutter | rebuild (Ubuntu) | 50.1-0ubuntu2.5+aurora3 | built |
 | gnome-settings-daemon-aurora | gnome-settings-daemon | rebuild (Ubuntu) | 50.0-1ubuntu1+aurora1 | built |
 | gnome-control-center-aurora | gnome-control-center | rebuild (Ubuntu) | 1:50.3-0ubuntu0.2+aurora1 | built |
+| gnome-control-center-aurora (trackpad helper) | aurora-trackpad-click | upstream | 0.1+git20261221.2470925-1 | recipe (installed by `ubuntu-gnome` and KDE profiles) |
 | iio-sensor-proxy-aurora | iio-sensor-proxy | rebuild (Ubuntu) | 3.8-1+aurora1 | built |
 | plymouth | plymouth | rebuild (Ubuntu) | 24.004.60+git20250831.4a3c171d-0ubuntu8+aurora1 | built |
 | plymouth-theme-aurora | plymouth-theme-aurora | native | 2 | built |
@@ -90,7 +91,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | libinput, libinput-tools | libinput | rebuild | recipe | recipe |
 | aurora-neo-platform-config | aurora-neo-platform-config | upstream | 0.1.0-3 | built |
 | aurora-m5-platform-config | aurora-m5-platform-config | native | 2 | built |
-| aurora-wifi-firmware | aurora-wifi-firmware | upstream | 0.3-6 | built |
+| aurora-wifi-firmware | aurora-wifi-firmware | upstream | 0.3-11 | built |
 
 ## Networking, storage and applications
 

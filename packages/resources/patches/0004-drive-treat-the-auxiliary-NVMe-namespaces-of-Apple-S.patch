@@ -1,0 +1,41 @@
+From fde91b4f47d5fb6cc837371befa79ba68b2abad1 Mon Sep 17 00:00:00 2001
+From: Marek Hajduczenia <179187-mhajduczenia@users.noreply.gitlab.gnome.org>
+Date: Thu, 24 Dec 2026 08:58:06 -0700
+Subject: [PATCH 4/4] drive: treat the auxiliary NVMe namespaces of Apple SSDs
+ as virtual
+
+The internal SSD of Apple Silicon Macs exposes extra namespaces (nsid 2 and
+3, 3 MB and 128 MB on an M3) that are not user storage. Hide them unless
+virtual drives are shown.
+---
+ src/utils/drive.rs | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/src/utils/drive.rs b/src/utils/drive.rs
+index f2322d2..e8e89e0 100644
+--- a/src/utils/drive.rs
++++ b/src/utils/drive.rs
+@@ -467,10 +467,20 @@ impl Drive {
+             | DriveType::RamDisk
+             | DriveType::ZfsVolume
+             | DriveType::Zram => true,
+-            _ => self.capacity().unwrap_or(0) == 0,
++            _ => self.capacity().unwrap_or(0) == 0 || self.is_apple_auxiliary_namespace(),
+         }
+     }
+ 
++    /// The internal SSD of Apple Silicon Macs exposes small extra NVMe namespaces (nsid 2 and 3,
++    /// a few MB each) next to the main one; they are not user storage.
++    fn is_apple_auxiliary_namespace(&self) -> bool {
++        self.block_device.starts_with("nvme")
++            && read_parsed::<u32>(self.sysfs_path.join("nsid")).is_ok_and(|nsid| nsid > 1)
++            && self
++                .model()
++                .is_ok_and(|model| model.starts_with("APPLE SSD"))
++    }
++
+     pub fn default_icon() -> Icon {
+         ThemedIcon::new("unknown-drive-type-symbolic").into()
+     }
+-- 
+2.53.0

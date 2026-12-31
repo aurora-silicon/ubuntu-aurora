@@ -1,0 +1,9 @@
+{
+  "source": "nautilus-dropbox",
+  "version": "2026.09.28-1",
+  "kind": "upstream",
+  "upstream": {
+    "pin": "nautilus-dropbox"
+  },
+  "changes": "Package dropbox/nautilus-dropbox 2026.09.28 for arm64 with native aarch64 client download support (plat=lnx.aarch64) verified against Dropbox's PGP key via python3-gpg, split into dropbox-cli (Architecture: all) and nautilus-dropbox (Architecture: arm64, Nautilus 4 extension)."
+}

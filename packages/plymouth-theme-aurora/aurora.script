@@ -11,8 +11,7 @@
 #
 # Coordinates are device pixels: the package runs Plymouth with DeviceScale=1,
 # because a scale of 2 would double the logo and allow only even positions.
-# Everything else (spinner, text, password entry, distribution branding) is
-# scaled by this script instead, by 2 on Retina panels.
+# The spinner, text and password entry are scaled here, by 2 on Retina panels.
 #
 # The distribution's own branding goes at the bottom, as on the stock splash:
 # the watermark the distribution ships for Plymouth's spinner theme (ImageDir
@@ -29,8 +28,6 @@ REGION = 32768;
 # The logo images live beside this script; ImageDir is the spinner theme.
 logo_image[1] = Image("../aurora/aurora-logo-128.png");
 logo_image[2] = Image("../aurora/aurora-logo-256.png");
-
-branding_source = Image("watermark.png");
 
 throbber_count = 0;
 for (i = 1; i < 1000; i++)
@@ -62,9 +59,21 @@ fun scaled(source, s)
     return source.Scale(source.GetWidth() * s, source.GetHeight() * s);
   }
 
+# Use the native raster only when it fits the spinner watermark exactly.
+# Preserve blank or resized branding and handle an older initramfs.
+branding_image[1] = Image("watermark.png");
+if (branding_image[1])
+  {
+    retina_mark = Image("../aurora/watermark-2x.png");
+    if (retina_mark && retina_mark.GetWidth() == branding_image[1].GetWidth() * 2 &&
+        retina_mark.GetHeight() == branding_image[1].GetHeight() * 2)
+      branding_image[2] = retina_mark;
+    else
+      branding_image[2] = scaled(branding_image[1], 2);
+  }
+
 for (s = 1; s <= 2; s++)
   {
-    branding_image[s] = scaled(branding_source, s);
     entry_image[s] = scaled(entry_source, s);
     lock_image[s] = scaled(lock_source, s);
     bullet_image[s] = scaled(bullet_source, s);

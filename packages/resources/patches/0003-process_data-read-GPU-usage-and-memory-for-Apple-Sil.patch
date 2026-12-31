@@ -1,0 +1,52 @@
+From eab853ce9f7b2d9bcf0114c67ba2aee6d5c316e6 Mon Sep 17 00:00:00 2001
+From: Marek Hajduczenia <179187-mhajduczenia@users.noreply.gitlab.gnome.org>
+Date: Thu, 24 Dec 2026 08:58:06 -0700
+Subject: [PATCH 3/4] process_data: read GPU usage and memory for Apple Silicon
+ (asahi, aurora-agx)
+
+The AGX driver exposes drm-engine-render/compute times and drm-total-system
+in fdinfo, like v3d. Without a match the GPU page showed 0 % usage and 0 B
+memory on Apple Silicon Macs.
+---
+ lib/process_data/src/lib.rs | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/lib/process_data/src/lib.rs b/lib/process_data/src/lib.rs
+index db9522a..6686bfd 100644
+--- a/lib/process_data/src/lib.rs
++++ b/lib/process_data/src/lib.rs
+@@ -72,6 +72,12 @@ static RE_DRM_UNITS: Lazy<Regex> = lazy_regex!(r"(\d+)");
+ static GFX_NS_DRM_FIELDS: Lazy<HashMap<&str, Vec<&str>>> = Lazy::new(|| {
+     HashMap::from_iter([
+         ("amdgpu", vec!["drm-engine-compute", "drm-engine-gfx"]),
++        // Apple Silicon AGX: "asahi" upstream, "aurora-agx" on Aurora kernels
++        ("asahi", vec!["drm-engine-render", "drm-engine-compute"]),
++        (
++            "aurora-agx",
++            vec!["drm-engine-render", "drm-engine-compute"],
++        ),
+         ("i915", vec!["drm-engine-render"]),
+         ("v3d", vec!["drm-engine-render"]),
+     ])
+@@ -112,6 +118,8 @@ static MEM_DRM_FIELDS: Lazy<HashMap<&str, Vec<&str>>> = Lazy::new(|| {
+     HashMap::from_iter([
+         ("amdgpu", vec!["drm-memory-gtt", "drm-memory-vram"]),
+         ("amdxdna_accel_driver", vec!["drm-total-memory"]),
++        ("asahi", vec!["drm-total-system"]),
++        ("aurora-agx", vec!["drm-total-system"]),
+         ("i915", vec!["drm-total-local0", "drm-total-system0"]),
+         ("v3d", vec!["drm-total-memory"]),
+         ("xe", vec!["drm-total-gtt", "drm-total-vram0"]),
+@@ -765,7 +773,9 @@ impl ProcessData {
+                         .map(|names| Self::parse_drm_fields(fdinfo, names, &RE_DRM_TIME))
+                         .unwrap_or_default(),
+                 },
+-                "v3d" => GpuUsageStats::V3dStats {
++                // Apple Silicon AGX reports the same shape of data as v3d (engine time and
++                // system memory), so it shares that representation
++                "v3d" | "asahi" | "aurora-agx" => GpuUsageStats::V3dStats {
+                     gfx_ns: GFX_NS_DRM_FIELDS
+                         .get(driver.as_str())
+                         .map(|names| Self::parse_drm_fields(fdinfo, names, &RE_DRM_TIME))
+-- 
+2.53.0

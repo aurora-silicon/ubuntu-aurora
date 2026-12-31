@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Fail an image build of Aurora's Debian testing images that lacks the basics every image must have.
+"""Fail an image build of Aurora's Ubuntu 26.04 images that lacks the basics every image must have.
 
 Checked against the finished root (and, with --esp, the EFI and boot
 filesystems the installer writes). These are alarm-aurora's checks, read
@@ -10,6 +10,7 @@ with Debian's file names:
              that is actually generated
   GL         factory images leave Mesa driver selection automatic
   terminal   desktops ship their terminal and its launcher
+  shell      Ubuntu GNOME has an editor, rsync, Bash completion and command suggestions
   wallpaper  GNOME's backgrounds and default picture; Plasma's wallpapers
   logos      Aurora's icons and About logo are present and valid
   network    NetworkManager is enabled; desktops ship its settings UI
@@ -155,6 +156,18 @@ def check_terminal(root, profile):
             return None
     names = ', '.join(binary for binary, _ in TERMINALS[profile])
     return f'no terminal with a launcher ({names})'
+
+
+def check_shell_tools(root):
+    for path in ('/usr/bin/nano', '/usr/bin/rsync', '/usr/lib/command-not-found'):
+        file = root.path(path)
+        if not file.is_file() or not file.stat().st_mode & stat.S_IXOTH:
+            return f'{path} is missing or not executable'
+    for path in ('/usr/share/bash-completion/bash_completion', '/var/lib/command-not-found/commands.db'):
+        file = root.path(path)
+        if not file.is_file() or not file.stat().st_size:
+            return f'{path} is missing or empty'
+    return None
 
 
 def images(directory):
@@ -350,7 +363,7 @@ SERVICES_OFF = {
         'motd-news.timer', 'ua-reboot-cmds.service', 'ua-timer.timer', 'ubuntu-advantage.service'),
     'remote access is the owner\'s choice': (
         'gnome-remote-desktop.service', 'gnome-remote-desktop-configuration.service', 'saned.socket',
-        'ssh.service', 'ssh.socket', 'sshd-keygen.service'),
+        'ssh.service', 'ssh.socket', 'sshd-keygen.service', 'rsync.service'),
     'only with a domain login set up': (
         'sssd.service', 'sssd-autofs.service', 'sssd-autofs.socket', 'sssd-nss.service', 'sssd-nss.socket',
         'sssd-pac.service', 'sssd-pac.socket', 'sssd-pam.service', 'sssd-pam.socket', 'sssd-ssh.service',
@@ -767,6 +780,11 @@ def check_logos(root):
     path = root.path('/usr/share/pixmaps/system-logo-white.png')
     if not path.is_file() or path.read_bytes()[:8] != b'\x89PNG\r\n\x1a\n':
         return 'missing or invalid Aurora About logo'
+    about = root.text('/etc/xdg/kcm-about-distrorc')
+    if about is not None:
+        name = assignments(about).get('Name', '')
+        if 'Debian' in name or 'Ubuntu' not in name:
+            return f'About this System names the wrong distribution: {name!r}'
     return None
 
 
@@ -931,6 +949,7 @@ def main():
             checks.append(('wallpaper', check_wallpaper(root, args.profile)))
             checks.append(('logos', check_logos(root)))
         if args.profile == 'gnome':
+            checks.append(('shell', check_shell_tools(root)))
             checks.append(('dock', check_dock(root)))
         checks.append(('hostname', check_hostname(root, args.profile)))
         checks.append(('network', check_network(root, args.profile)))

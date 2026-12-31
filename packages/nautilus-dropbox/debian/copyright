@@ -1,0 +1,36 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: nautilus-dropbox
+Source: https://github.com/dropbox/nautilus-dropbox
+
+Files: *
+Copyright: 2008-2026 Dropbox, Inc.
+License: GPL-3+
+
+Files:
+ data/icons/hicolor/*/apps/dropbox.png
+ data/emblems/*.png
+Copyright: 2008-2026 Dropbox, Inc.
+License: CC-BY-ND-3.0
+
+Files: debian/*
+Copyright: 2026 Aurora Silicon
+License: GPL-3+
+
+License: GPL-3+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ On Debian and Ubuntu systems, the complete text of the GNU General Public
+ License version 3 can be found in /usr/share/common-licenses/GPL-3.
+
+License: CC-BY-ND-3.0
+ All images included in this package constitute data and are licensed under
+ the Creative Commons Attribution-No Derivative Works 3.0 Unported License.
+ See http://creativecommons.org/licenses/by-nd/3.0/ for the full license text.

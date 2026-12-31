@@ -1,11 +1,11 @@
 {
   "source": "aurora-steam-native",
-  "version": "1:0+git202612132157.5f0eff14ef8-1",
+  "version": "1:0+git202612290830.4d4e948f911-3",
   "kind": "upstream",
   "upstream": {
     "pin": "aurora-steam-native"
   },
-  "changes": "aurora-steam-native at 9054e3a1984: Valve's native ARM64 Steam client, installed per user from Valve's CDN on the first start and run in a 4 KiB page process tree, and Aurora Play.\nsteam: Aurora's `steam` launcher, which registers the processes Steam tracks for a game with GameMode.",
+  "changes": "Install the FEX guest driver when upgrading Steam for native x86 games.\nPrepare Aurora Proton on first start and use it for Windows games by default (#57), ship Remote Play decoding and Vulkan shader pre-caching, bump aurora-steam-native to 4d4e948f9119 (#83/#92 aurora-cpu-topology, #97 GE-Proton11-9 Wine lock patches, #99 vkd3d sibling affinity patch carried, #102 keep Proton on X11 by default with PROTON_ENABLE_WAYLAND unset), and disable #98's ten-core Cyberpunk topology rule via disable-ten-core-topology.patch until Ubuntu ships patched GameMode (alarm-aurora#1115).",
   "alarm": [
     "aurora-steam-native",
     "steam"

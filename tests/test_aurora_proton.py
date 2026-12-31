@@ -1,4 +1,4 @@
-"""Verify aurora-proton's packaging contracts and helpers."""
+"""Verify aurora-proton and aurora-steam-native packaging contracts and helpers."""
 import fcntl
 import hashlib
 import importlib.util
@@ -18,6 +18,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 PROTON_DIR = ROOT / 'packages/aurora-proton'
+STEAM_DIR = ROOT / 'packages/aurora-steam-native'
 
 
 def load_module(name, path):
@@ -59,6 +60,18 @@ class ProtonDXVK(unittest.TestCase):
         self.check(**{'--coff-exports': 'Ordinal: 1\n  Name: Function\n  RVA: 0x2100\n'
                                        'Ordinal: 3\n  Name: \n  RVA: 0x2104\n'})
 
+    def test_accepts_matching_i386_machine(self):
+        def readobj(tool, mode, path):
+            defaults = {
+                '--file-headers': 'Machine: IMAGE_FILE_MACHINE_I386 (0x14C)',
+                '--coff-exports': 'Ordinal: 1\n  Name: Function\n  RVA: 0x1200\n',
+                '--coff-imports': 'Import {\n  Name: kernel32.dll\n  Symbol: Function (1)\n}',
+            }
+            return defaults[mode]
+
+        with mock.patch.object(self.verify, 'output', side_effect=readobj), mock.patch('builtins.print'):
+            self.verify.verify_graphics('ge', 'built', self.wine, self.verify.DXVK_DLLS)
+
     def test_rejects_missing_ordinal_only_export(self):
         with self.assertRaisesRegex(ValueError, 'd3d9.dll PE exports differ'):
             self.check(**{'--coff-exports': 'Ordinal: 1\n  Name: Function\n  RVA: 0x2100\n'})
@@ -81,23 +94,31 @@ class AuroraProtonRecipeTests(unittest.TestCase):
 
         self.assertEqual(inputs['ge_commit'], proton_pin['commit'])
         self.assertEqual(inputs['fex_commit'], proton_pin['fex_commit'])
+        self.assertEqual(inputs['fex_commit'], fex_pin['commit'])
         # aurora-proton consumes pinned graphics and Wine patches from aurora-steam-native,
         # so its vkd3d-patches pin may lag aurora-steam-native launcher-only updates.
         self.assertEqual(inputs['steam_native_commit'], proton_pin['extra_sources']['vkd3d-patches']['commit'])
-        self.assertEqual(inputs['yield_backoff_commit'], proton_pin['extra_sources']['wine-yield-backoff']['commit'])
+        self.assertNotIn('yield_backoff_commit', inputs)
+        self.assertNotIn('wine-yield-backoff', proton_pin['extra_sources'])
         self.assertEqual(inputs['ge_archive_sha256'], proton_pin['sha256'])
         self.assertEqual(inputs['ntdll_patches'], [
             'wine-arm64-alert-futex.patch',
             'wine-arm64-alert-adaptive-spin.patch',
             'wine-arm64-slim-syscall-dispatcher.patch',
+            'wine-arm64-fast-emulation-return.patch',
             'wine-ntdll-virtual-query-seqlock.patch',
             'wine-uninterrupted-section-abort.patch',
             'wine-arm64-el0-qpc.patch',
             'ge-proton11-9/wine-arm64-futex-queue-fast-wake.patch',
             'wine-ntdll-unwind-seqlock-cache.patch',
+            'wine-win32u-message-poll-yield.patch',
+            'wine-share-unaligned-image-sections.patch',
             'wine-arm64-yield-spin-backoff.patch',
+            'ge-proton11-9/wine-ntdll-srwlock-shared-waiters.patch',
+            'ge-proton11-9/wine-ntdll-futex-queue-ttas-hash.patch',
+            'ge-proton11-9/wine-ntdll-sync-cache-contention.patch',
         ])
-        self.assertEqual(len(inputs['vkd3d_patches']), 18)
+        self.assertEqual(len(inputs['vkd3d_patches']), 0)
 
         by_name = {item['filename']: item for item in inputs['downloads']}
         self.assertEqual(len(by_name), len(inputs['downloads']))
@@ -105,8 +126,10 @@ class AuroraProtonRecipeTests(unittest.TestCase):
             self.assertTrue(item['url'].startswith('https://'), item['filename'])
             self.assertRegex(item['sha256'], r'^[0-9a-f]{64}$')
 
-        # The Wine libraries have their own FEX pin; its submodules are fex-emu's.
-        self.assertIn(f"fex-{inputs['fex_commit']}.tar.gz", by_name)
+        # FEX main archive and every FEX submodule must match fex-emu in sources.json.
+        fex_archive = f"fex-{fex_pin['commit']}.tar.gz"
+        self.assertEqual(by_name[fex_archive]['url'], fex_pin['source_url'])
+        self.assertEqual(by_name[fex_archive]['sha256'], fex_pin['sha256'])
         for sub_name, sub_pin in fex_pin['extra_sources'].items():
             expected_file = f"{sub_name}-{sub_pin['commit']}.tar.gz"
             self.assertIn(expected_file, by_name)
@@ -122,9 +145,12 @@ class AuroraProtonRecipeTests(unittest.TestCase):
             self.assertEqual(by_name[extra['archive_file']]['url'], extra['source_url'], key)
             self.assertEqual(by_name[extra['archive_file']]['sha256'], extra['sha256'], key)
 
+        self.assertIn('https://codeload.github.com/aurora-silicon/dxvk/tar.gz/',
+                      proton_pin['extra_sources']['dxvk']['source_url'])
         self.assertEqual(inputs['dxvk_commit'], proton_pin['extra_sources']['dxvk']['commit'])
-        self.assertEqual(inputs['dxvk_patches'], ['event-query-routing', 'storage-oom'])
-        self.assertEqual(len(inputs['ge_dxvk_patches']), 10)
+        self.assertEqual(inputs['dxvk_arches'], ['aarch64-windows', 'i386-windows'])
+        self.assertEqual(inputs['dxvk_patches'], [])
+        self.assertEqual(len(inputs['ge_dxvk_patches']), 7)
         verify = load_module('verify_proton', PROTON_DIR / 'debian/verify-proton.py')
         self.assertCountEqual(inputs['dxvk_dlls'], [name + '.dll' for name in verify.DXVK_DLLS])
         for group in ('fex_submodules', 'vkd3d_submodules', 'dxvk_submodules'):
@@ -156,6 +182,9 @@ class AuroraProtonRecipeTests(unittest.TestCase):
             py_compile.compile(str(path), doraise=True)
         for path in sorted((PROTON_DIR / 'debian').glob('*.sh')):
             subprocess.run(['bash', '-n', str(path)], check=True)
+        for path in sorted((STEAM_DIR / 'debian').glob('*.py')):
+            py_compile.compile(str(path), doraise=True)
+        subprocess.run(['bash', '-n', str(STEAM_DIR / 'debian/proton-env')], check=True)
 
     def test_fetch_inputs_validation_and_cache_reuse(self):
         fetch = load_module('aurora_proton_fetch_inputs', PROTON_DIR / 'debian/fetch-inputs.py')
@@ -172,26 +201,26 @@ class AuroraProtonRecipeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 fetch.download_verified('https://example.invalid/sample.bin', 'not-a-sha256', root / 'bad.bin')
 
-    def test_yield_backoff_keeps_ge_11_9_patch_set(self):
+    def test_prepare_steam_native_extracts_unified_patch_set(self):
         fetch = load_module('aurora_proton_fetch_inputs', PROTON_DIR / 'debian/fetch-inputs.py')
         spec = json.loads((PROTON_DIR / 'debian/inputs.json').read_text())
-        dispatcher = 'wine-arm64-slim-syscall-dispatcher.patch'
-        verifier = 'ge-proton11-9/verify-ntdll.py'
-        backoff = ['wine-arm64-yield-spin-backoff.patch', 'test-yield-spin-backoff.sh', 'yield-spin-backoff-test.c']
+        names = [
+            'ge-proton11-9/verify-ntdll.py',
+            'wine-arm64-slim-syscall-dispatcher.patch',
+            'wine-arm64-fast-emulation-return.patch',
+            'wine-arm64-yield-spin-backoff.patch',
+        ]
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for key, names in [('steam_native_commit', [verifier, dispatcher]),
-                               ('yield_backoff_commit', [dispatcher, *backoff])]:
-                prefix = 'aurora-steam-native-' + spec[key]
-                with tarfile.open(root / (prefix + '.tar.gz'), 'w:gz') as archive:
-                    for name in names:
-                        item = tarfile.TarInfo(f'{prefix}/proton/{name}')
-                        item.size = len(key)
-                        archive.addfile(item, io.BytesIO(key.encode()))
+            prefix = 'aurora-steam-native-' + spec['steam_native_commit']
+            with tarfile.open(root / (prefix + '.tar.gz'), 'w:gz') as archive:
+                for name in names:
+                    item = tarfile.TarInfo(f'{prefix}/proton/{name}')
+                    item.size = len(name)
+                    archive.addfile(item, io.BytesIO(name.encode()))
             fetch.prepare_steam_native(spec, root, root / 'staged')
-            for name in [verifier, dispatcher, *backoff]:
-                expected = 'yield_backoff_commit' if name in backoff else 'steam_native_commit'
-                self.assertEqual((root / 'staged/proton' / name).read_text(), expected, name)
+            for name in names:
+                self.assertEqual((root / 'staged/proton' / name).read_text(), name, name)
 
     def test_write_manifest_and_prepare_proton_end_to_end(self):
         write_manifest = load_module('aurora_proton_write_manifest', PROTON_DIR / 'debian/write-manifest.py')
@@ -208,6 +237,7 @@ class AuroraProtonRecipeTests(unittest.TestCase):
 
             dxvk = ['d3d8.dll', 'd3d9.dll', 'd3d10core.dll', 'd3d11.dll', 'dxgi.dll']
             (source_dir / 'dxvk/aarch64-windows').mkdir(parents=True)
+            (source_dir / 'dxvk/i386-windows').mkdir(parents=True)
 
             # Build a minimal GE-Proton archive containing the expected layout.
             ge_buf = io.BytesIO()
@@ -219,6 +249,7 @@ class AuroraProtonRecipeTests(unittest.TestCase):
                     'GE-Proton11-9-aarch64/files/lib/wine/aarch64-unix/ntdll.so': (b'orig-ntdll', 0o755),
                     'GE-Proton11-9-aarch64/files/lib/wine/aarch64-unix/winepulse.so': (b'orig-pulse', 0o755),
                     'GE-Proton11-9-aarch64/files/lib/wine/aarch64-unix/win32u.so': (b'orig-win32u', 0o755),
+                    'GE-Proton11-9-aarch64/files/bin-arm64/wineserver': (b'orig-wineserver', 0o755),
                     'GE-Proton11-9-aarch64/files/lib/wine/aarch64-unix/libarm64ecfex.so': (b'orig-ec-so', 0o755),
                     'GE-Proton11-9-aarch64/files/lib/wine/aarch64-unix/libwow64fex.so': (b'orig-w64-so', 0o755),
                     'GE-Proton11-9-aarch64/files/lib/wine/aarch64-windows/libarm64ecfex.dll': (b'orig-ec-dll', 0o755),
@@ -238,12 +269,13 @@ class AuroraProtonRecipeTests(unittest.TestCase):
             ge_archive = inputs_dir / 'GE-Proton11-9-aarch64.tar.gz'
             ge_archive.write_bytes(ge_bytes)
 
-            # Write all 15 replacement payloads.
+            # Write all 21 replacement payloads.
             payloads = {
                 'ntdll.so': b'new-ntdll',
                 'ntdll.dll': b'new-pe',
                 'winepulse.so': b'new-pulse',
                 'win32u.so': b'new-win32u',
+                'wineserver': b'new-wineserver',
                 'fex/aarch64-unix/libarm64ecfex.so': b'new-ec-so',
                 'fex/aarch64-unix/libwow64fex.so': b'new-w64-so',
                 'fex/aarch64-windows/libarm64ecfex.dll': b'new-ec-dll',
@@ -252,7 +284,8 @@ class AuroraProtonRecipeTests(unittest.TestCase):
                 'vkd3d-proton/aarch64-windows/d3d12core.dll': b'new-d3d12core',
             }
             for dll in dxvk:
-                payloads['dxvk/aarch64-windows/' + dll] = dll.encode()
+                payloads['dxvk/aarch64-windows/' + dll] = ('arm64x-' + dll).encode()
+                payloads['dxvk/i386-windows/' + dll] = ('i386-' + dll).encode()
             for rel, content in payloads.items():
                 (source_dir / rel).write_bytes(content)
 
@@ -263,16 +296,18 @@ class AuroraProtonRecipeTests(unittest.TestCase):
 
             manifest = write_manifest.build_manifest(source_dir, test_spec, inputs_dir, PROTON_DIR / 'debian', {})
             self.assertEqual(manifest['schema'], 2)
-            self.assertEqual(len(manifest['replacements']), 15)
+            self.assertEqual(len(manifest['replacements']), 21)
+            self.assertEqual(manifest['dxvk_repository'], 'https://github.com/aurora-silicon/dxvk')
+            self.assertEqual(manifest['dxvk_arches'], ['aarch64-windows', 'i386-windows'])
+            self.assertIn('dxvk-win32.txt', manifest['build_inputs'])
             self.assertEqual(manifest['ntdll_patches']['commit'], real_spec['steam_native_commit'])
-            self.assertEqual(manifest['ntdll_patches']['commit_overrides'],
-                             {'proton/wine-arm64-yield-spin-backoff.patch': real_spec['yield_backoff_commit']})
+            self.assertNotIn('commit_overrides', manifest['ntdll_patches'])
             self.assertEqual(manifest['ntdll_patches']['order'],
                              ['proton/' + name for name in real_spec['ntdll_patches']])
-            self.assertEqual(len(manifest['ge_dxvk_patches']['order']), 10)
-            self.assertEqual(manifest['dxvk_patches']['order'],
-                             ['proton/dxvk-event-query-routing.patch', 'proton/dxvk-storage-oom.patch'])
-            self.assertEqual(len(manifest['vkd3d_patches']['order']), 18)
+            self.assertEqual(len(manifest['ge_dxvk_patches']['order']), 7)
+            self.assertEqual(len(manifest['dxvk_patches']['order']), 0)
+            self.assertEqual(len(manifest['vkd3d_patches']['order']), 0)
+            self.assertEqual(manifest['vkd3d_proton_repository'], 'https://github.com/aurora-silicon/vkd3d-proton')
             self.assertEqual(manifest['fex_commit'], real_spec['fex_commit'])
 
             # Prepare with schema 1 so we exercise full extraction, 15-file replacement, and lease-based pruning.
@@ -308,8 +343,8 @@ class AuroraProtonRecipeTests(unittest.TestCase):
 
             self.assertEqual(target, proton_root / source_dir.name)
             for dll in dxvk:
-                self.assertEqual((target / 'files/lib/wine/dxvk/aarch64-windows' / dll).read_bytes(), dll.encode())
-                self.assertEqual((target / 'files/lib/wine/dxvk/i386-windows' / dll).read_bytes(), b'original')
+                self.assertEqual((target / 'files/lib/wine/dxvk/aarch64-windows' / dll).read_bytes(), ('arm64x-' + dll).encode())
+                self.assertEqual((target / 'files/lib/wine/dxvk/i386-windows' / dll).read_bytes(), ('i386-' + dll).encode())
             self.assertEqual((target / 'files/lib/wine/vkd3d-proton/aarch64-windows/d3d12.dll').read_bytes(), b'new-d3d12')
             self.assertEqual((target / 'files/lib/wine/vkd3d-proton/aarch64-windows/d3d12core.dll').read_bytes(), b'new-d3d12core')
             self.assertEqual((target / 'files/lib/wine/aarch64-windows/ntdll.dll').read_bytes(), b'new-pe')
@@ -326,6 +361,58 @@ class AuroraProtonRecipeTests(unittest.TestCase):
             legacy = prepare_proton.prepare(source_dir, base / 'rollback', cache_dir, offline=ge_archive)
             self.assertEqual((legacy / 'files/lib/wine/aarch64-unix/ntdll.so').read_bytes(), b'new-ntdll')
             self.assertEqual((legacy / 'files/lib/wine/aarch64-windows/ntdll.dll').read_bytes(), b'orig-pe')
+
+
+class AuroraSteamNativeWiringTests(unittest.TestCase):
+    def test_remote_play_is_in_the_arm64_launcher(self):
+        control = (STEAM_DIR / 'debian/control').read_text()
+        source, native, wrapper = control.strip().split('\n\n')
+        for dep in ('libavcodec-dev', 'libavutil-dev', 'libva-dev', 'libgbm-dev', 'pkgconf'):
+            self.assertIn(dep, source)
+        self.assertIn('Architecture: arm64', native)
+        self.assertIn('${shlibs:Depends}', native)
+        self.assertIn('Architecture: all', wrapper)
+        rules = (STEAM_DIR / 'debian/rules').read_text()
+        self.assertIn('$(MAKE) -C remote-play check', rules)
+        self.assertIn('DESTDIR=$(CURDIR)/debian/aurora-steam-native libexecdir=$(LIB)/libexec', rules)
+
+    def test_steam_native_wires_proton_and_tools(self):
+        control = (STEAM_DIR / 'debian/control').read_text()
+        self.assertIn('aurora-proton', control)
+        self.assertIn('libopenal1', control)
+        self.assertIn('util-linux', control)
+
+        rules = (STEAM_DIR / 'debian/rules').read_text()
+        for expected in (
+            'bin/aurora-fex-vk',
+            'bin/aurora-core-pin',
+            'libexec/aurora-core-pinner',
+            'prepare-proton',
+            'proton-env',
+            'aurora-play.aurora',
+            'test-aurora-core-pinner.py',
+            'test-aurora-fex-vk.py',
+            'test-steam-default-proton.py',
+            'debian/test-play.py',
+            'debian/test-installer.py',
+        ):
+            self.assertIn(expected, rules)
+
+        steam_in = (STEAM_DIR / 'debian/steam.in').read_text()
+        self.assertIn('source "$lib/proton-env"', steam_in)
+        self.assertIn('AURORA_SYSTEM_LAUNCHERS=1', steam_in)
+
+        play_in = (STEAM_DIR / 'debian/aurora-play.in').read_text()
+        self.assertIn('source "$lib/proton-env"', play_in)
+
+    def test_steam_native_disables_ten_core_topology_until_gamemode_ships(self):
+        series = (STEAM_DIR / 'debian/patches/series').read_text().splitlines()
+        self.assertIn('disable-ten-core-topology.patch', series)
+        patch = (STEAM_DIR / 'debian/patches/disable-ten-core-topology.patch').read_text()
+        self.assertIn('-SHARED_CPUS = 10', patch)
+        self.assertIn('self.check("6:0,1,2,3,4,5", M5_MAX)', patch)
+        rules = (STEAM_DIR / 'debian/rules').read_text()
+        self.assertIn('tests/test-cpu-topology.py', rules)
 
 
 if __name__ == '__main__':

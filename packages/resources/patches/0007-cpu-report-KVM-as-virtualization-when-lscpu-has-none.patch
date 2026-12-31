@@ -1,0 +1,33 @@
+From 529af278aeb7eb8bc3df04e5bab16847415bc002 Mon Sep 17 00:00:00 2001
+From: Marek Hajduczenia <179187-mhajduczenia@users.noreply.gitlab.gnome.org>
+Date: Thu, 24 Dec 2026 09:22:38 -0700
+Subject: [PATCH 7/7] cpu: report KVM as virtualization when lscpu has none
+
+lscpu prints a Virtualization line only on x86 (VT-x, AMD-V), so arm64
+machines such as Apple Silicon Macs showed N/A although KVM works. When
+lscpu reports nothing and /dev/kvm exists, show KVM.
+---
+ src/utils/cpu.rs | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/src/utils/cpu.rs b/src/utils/cpu.rs
+index e2c4508..c7d37e6 100644
+--- a/src/utils/cpu.rs
++++ b/src/utils/cpu.rs
+@@ -259,6 +259,14 @@ impl CpuInfo {
+         )
+         .context("unable to parse lscpu output to UTF-8")
+         .map(Self::parse_lscpu)
++        .map(|mut cpu_info| {
++            // lscpu only reports a "Virtualization:" line for x86 (VT-x, AMD-V); on other
++            // architectures such as arm64, a usable /dev/kvm shows hardware virtualization
++            if cpu_info.virtualization.is_none() && Path::new("/dev/kvm").exists() {
++                cpu_info.virtualization = Some("KVM".into());
++            }
++            cpu_info
++        })
+     }
+ }
+ 
+-- 
+2.53.0

@@ -1,4 +1,4 @@
-"""Chromium VA-API and mpv hardware decode defaults in aurora-system-fixes."""
+"""Chromium VA-API defaults in aurora-system-fixes, and room for Ubuntu's mpv."""
 import json
 from pathlib import Path
 import subprocess
@@ -28,7 +28,7 @@ def source_chromium_dropin(env_extra=None):
 
 
 class MediaHwOffloadDefaultsTests(unittest.TestCase):
-    def test_recipe_and_rules_install_chromium_and_mpv_defaults(self):
+    def test_recipe_and_rules_install_chromium_defaults(self):
         recipe = json.loads((PKG / 'recipe.json').read_text())
         self.assertGreaterEqual(
             tuple(int(part) for part in recipe['version'].split('.')),
@@ -36,15 +36,13 @@ class MediaHwOffloadDefaultsTests(unittest.TestCase):
         )
         rules = (PKG / 'debian/rules').read_text()
         self.assertIn('install -Dm644 90-aurora-vaapi $(PKG)/etc/chromium.d/90-aurora-vaapi', rules)
-        self.assertIn('install -Dm644 mpv.conf $(PKG)/etc/mpv/mpv.conf', rules)
 
-    def test_mpv_conf_enables_auto_safe_hwdec(self):
-        lines = [
-            line.strip()
-            for line in (PKG / 'mpv.conf').read_text().splitlines()
-            if line.strip() and not line.strip().startswith('#')
-        ]
-        self.assertEqual(lines, ['hwdec=auto-safe'])
+    def test_mpv_conf_is_left_to_ubuntus_mpv(self):
+        # dpkg refuses to unpack mpv while another package owns this file.
+        self.assertNotIn('/etc/mpv', (PKG / 'debian/rules').read_text())
+        # Upgrades have to give up the file that 1.17 to 1.36 installed.
+        self.assertIn('rm_conffile /etc/mpv/mpv.conf 1.37~\n',
+                      (PKG / 'debian/aurora-system-fixes.maintscript').read_text())
 
     def test_chromium_dropin_syntax_and_behavior(self):
         subprocess.run(['sh', '-n', str(PKG / '90-aurora-vaapi')], check=True)

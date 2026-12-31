@@ -12,8 +12,8 @@ packages. Debian versions are testing's at snapshot 20261120T000000Z.
 | aurora-flatpak-gl | aurora-flatpak-gl → same | upstream (mesa-aurora pin, network) | 26.3.0~devel.202612070125.73256d5c5e0-3 | native Flatpak extension build pending |
 | libva-v4l2-request-avd | libva-v4l2-request → same | upstream (libva-v4l2-request-avd pin) | 1.3+r11.gbdb86cb-1 | built (cross) |
 | avd-fw | avd-fw → same (Architecture: all) | upstream (avd-fw pin) | 0.1.aurora4-1 | built (cross); all eight images match the clang 22 hash manifest |
-| fex-emu, fex-emu-steam | fex-emu → fex-emu, fex-emu-config, fex-emu-steam | upstream (`{"git": "fex-emu", "submodules": true}`) | 2610+git202612240314.aa9bc3c5009-1 | built (cross: fex-emu and fex-emu-steam; fex-emu-config is native-only) |
-| aurora-steam-native, steam | aurora-steam-native → aurora-steam-native, steam (Architecture: all) | upstream (aurora-steam-native pin) | 1:0+git202610301134.c06f610e360-1 | built (cross); its three tests pass on the build host |
+| fex-emu, fex-emu-steam | fex-emu → fex-emu, fex-emu-config, fex-emu-steam | upstream (`{"git": "fex-emu", "submodules": true}`) | 2610+git202612240314.aa9bc3c5009-2 | patch series checked, arm64 rebuild pending |
+| aurora-steam-native, steam | aurora-steam-native → aurora-steam-native (arm64), steam (all) | upstream (aurora-steam-native pin) | 1:0+git202612220152.7bec4f582d9-1 | host launcher, default Proton, Remote Play and shader cache checks run in the package build, live streaming and Vulkan replay pending |
 | aurora-proton | aurora-proton → aurora-proton (arm64) | native (network, native-only) | 11.9+aurora7 | built (native arm64 CI) |
 
 ## mesa
@@ -115,6 +115,10 @@ Native arm64 builds are complete and are the reference; none has run here.
 
 ## mesa-aurora-fex-guest
 
+The guest can append `+guestN` to the host version for packaging changes.
+The two driver dependencies use the exact host version without this suffix.
+The first such revision adds x86-64 `ldconfig` to the guest layer for Steam.
+
 The x86 Mesa that FEX's guests load, from the same Mesa commit as the host
 `mesa`. Design for Debian:
 
@@ -135,6 +139,13 @@ The x86 Mesa that FEX's guests load, from the same Mesa commit as the host
   headers and pkg-config files removed. alarm-aurora's layer uses
   `usr/lib64` and `usr/lib`; fex-emu's aurora-fex-rootfs was taught the
   Debian directory (below).
+- The layer includes the amd64 builder's static `/usr/sbin/ldconfig` as
+  `usr/bin/ldconfig`. Steam needs the guest tool to cache x86 libraries
+  when the base image omits it. The guest still needs a base image.
+- When the guest uses one Vulkan manifest for both ABIs, the service
+  shadows it with a 32-bit copy under `/run/aurora-fex-icd` for the life of
+  the overlay. This leaves Borealis as the x86-64 driver and preserves the
+  guest's i386 driver and API version. The base image stays unchanged.
 - alarm-aurora's checks: the drivers are ELF64 x86-64, nothing NEEDs libLLVM,
   libSPIRV-Tools, libsensors or libunwind, and Borealis names the commit.
   dh_strip, dh_makeshlibs and dh_shlibdeps do not run for an Architecture:
@@ -293,6 +304,12 @@ the second at its first compile (Debian's fmt 11.1, now the bundled fmt);
 the third built (2.5 minutes with 6 jobs). fex-emu has no -dbgsym package:
 FEX links its tools with `--gc-sections --strip-all` (its LinkerGC macro).
 
+The second revision backports [FEX #317](https://github.com/aurora-silicon/fex/pull/317)
+on the same source pin as Proton. In an arm64 VM the first revision's
+Steam tool kept a 32-bit program alive after it printed and called
+`SYS_exit`. Test with the tool's default disk cache and check that the
+parent gets the exit status. A return from `main` uses a different path.
+
 The submodule checkout is 1.4 GB (vixl alone is 412 MB, the three x86
 test-binary repositories about 800 MB), giving a 218 MB orig tarball; the
 Debian packages ship none of the test binaries.
@@ -300,20 +317,44 @@ Debian packages ship none of the test binaries.
 ## aurora-steam-native and steam
 
 alarm-aurora's split: aurora-steam-native (the launcher, the per-user
-installer of Valve's client and Aurora Play, in `/usr/lib/aurora-steam-native`)
-and `steam` (`/usr/bin/steam` from alarm-aurora's template, steam.desktop).
+installer of Valve's client, Aurora Play, `aurora-fex-vk`, `aurora-core-pin`,
+`aurora-core-pinner`, and the `aurora-proton` preparation helpers in
+`/usr/lib/aurora-steam-native`) and `steam` (`/usr/bin/steam` from
+alarm-aurora/fedora-aurora's template, steam.desktop). Both `/usr/bin/steam`
+and `/usr/bin/aurora-play` source `/usr/lib/aurora-steam-native/proton-env`
+to take a shared use-lease and prepare `aurora-proton` when installed.
 The template's hint for a kernel without 4 KiB pages names Debian's
 update-grub. Dependencies mapped to Debian: aurora-userpages, fex-emu,
-libgtk2.0-0t64, libibus-1.0-5, lsof, python3; Recommends
-mesa-aurora-fex-guest, mesa-vulkan-drivers, python3-gi, gir1.2-gtk-4.0,
-gir1.2-adw-1, libnotify-bin. steam depends on aurora-gamemode, python3 and
-systemd and conflicts with Debian's steam-installer and steam-launcher (same
-/usr/share/applications/steam.desktop; they are x86 only). Epoch 1, as
-alarm-aurora's: steam-devices declares relations on `steam (<< 1.0.0.51-1~)`,
-which an unversioned 0+git would match. alarm-aurora's checks: the filled-in
-template (bash -n, no placeholder left, the userpages and lib lines) in every
-build; desktop-file-validate and the three tests when tests run (not in
-cross builds). The tests were also run on the build host and pass.
+libgtk2.0-0t64, libibus-1.0-5, libopenal1, lsof, mesa-aurora-fex-guest,
+python3 and util-linux. The guest driver is required so upgrades install it
+even if an earlier recommendation went unmet.
+Recommends aurora-proton, gir1.2-adw-1, gir1.2-gtk-4.0, libnotify-bin,
+mangohud, mesa-vulkan-drivers, python3-gi. steam
+depends on aurora-gamemode, python3 and systemd and conflicts with Debian's
+steam-installer and steam-launcher (same /usr/share/applications/steam.desktop;
+they are x86 only). Epoch 1, as alarm-aurora's: steam-devices declares
+relations on `steam (<< 1.0.0.51-1~)`, which an unversioned 0+git would match.
+Build checks validate the generated launchers (`bash -n`, no placeholders left),
+the `.desktop` files, seven upstream tests (`test-steam-native4k-launch-env.py`,
+`test-offline-installer.py`, `test-aurora-play-settings.py`,
+`test-aurora-core-pinner.py`, `test-aurora-fex-vk.py`,
+`test-steam-helper-modes.py`, `test-steam-default-proton.py`), and
+`debian/test-play.py` and `debian/test-installer.py`.
+
+The launch loop makes the prepared Aurora Proton Steam's default for Windows
+games. A tool chosen in a game's properties or in Steam's settings is used instead.
+
+The arm64 launcher ships `remote-play.so` and `remote-play-va.so` beside the
+launch loop. The backend uses the host FFmpeg and VA-API libraries. The build
+checks probe isolation, preference for stateful H.264 and driver failure with
+`make -C remote-play check`. Live decoding requires a Mac with AVD.
+
+The launcher also ships `steam-shader-cache.so` in the same directory so
+Steam can find Borealis single-file caches for Vulkan shader replay. The
+launch loop registers `aurora-steamfossilize_arm64.json` per user when the
+capture library is available and Steam lacks its own manifest. It also restores
+execute permissions for the replay worker and both driver queries on existing installs.
+`make -C shader-cache check` tests cache detection and preload isolation.
 
 ## aurora-proton
 

@@ -56,6 +56,9 @@ override_dh_auto_build:
 	python3 -B debian/verify-proton.py \
 		$(BUILD)/bundle/files/lib/wine/aarch64-unix/win32u.so \
 		$(BUILD)/ntdll-build/ge/wine/build/dlls/win32u/win32u.so
+	python3 -B debian/verify-proton.py --executable \
+		$(BUILD)/bundle/files/bin-arm64/wineserver \
+		$(BUILD)/ntdll-build/ge/wine/build/server/wineserver
 	for soname in libfreetype.so.6 libfontconfig.so.1 libdbus-1.so.3 libEGL.so.1 libvulkan.so.1 liblsteamclient_overlay_bridge.so.1; do \
 		grep -aFq "$$soname" $(BUILD)/ntdll-build/ge/wine/build/dlls/win32u/win32u.so; \
 	done
@@ -79,7 +82,7 @@ override_dh_auto_build:
 		--vkd3d $(BUILD)/bundle/files/lib/wine/aarch64-windows \
 		$(BUILD)/bundle/files/lib/wine/vkd3d-proton/aarch64-windows $(BUILD)/vkd3d-out
 
-	rm -rf $(BUILD)/dxvk-build $(BUILD)/dxvk-out
+	rm -rf $(BUILD)/dxvk-build $(BUILD)/dxvk-out $(BUILD)/dxvk-build-x86 $(BUILD)/dxvk-out-x86
 	env -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS -u OBJCFLAGS -u OBJCXXFLAGS \
 		PATH="$(CURDIR)/$(BUILD)/llvm-mingw/bin:$$PATH" \
 		meson setup $(BUILD)/dxvk-build $(BUILD)/dxvk-src \
@@ -92,6 +95,19 @@ override_dh_auto_build:
 	PATH="$(CURDIR)/$(BUILD)/llvm-mingw/bin:$$PATH" python3 -B debian/verify-proton.py \
 		--dxvk $(BUILD)/bundle/files/lib/wine/aarch64-windows \
 		$(BUILD)/bundle/files/lib/wine/dxvk/aarch64-windows $(BUILD)/dxvk-out
+
+	env -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS -u OBJCFLAGS -u OBJCXXFLAGS \
+		PATH="$(CURDIR)/$(BUILD)/llvm-mingw/bin:$$PATH" \
+		meson setup $(BUILD)/dxvk-build-x86 $(BUILD)/dxvk-src \
+		--cross-file "$(CURDIR)/debian/dxvk-win32.txt" \
+		--buildtype release --wrap-mode=nodownload -Db_ndebug=true --strip \
+		--prefix="$(CURDIR)/$(BUILD)/dxvk-out-x86" --bindir=.
+	env -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS -u OBJCFLAGS -u OBJCXXFLAGS \
+		PATH="$(CURDIR)/$(BUILD)/llvm-mingw/bin:$$PATH" \
+		ninja -C $(BUILD)/dxvk-build-x86 -j $(JOBS) install
+	PATH="$(CURDIR)/$(BUILD)/llvm-mingw/bin:$$PATH" python3 -B debian/verify-proton.py \
+		--dxvk $(BUILD)/bundle/files/lib/wine/i386-windows \
+		$(BUILD)/bundle/files/lib/wine/dxvk/i386-windows $(BUILD)/dxvk-out-x86
 
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
@@ -108,6 +124,9 @@ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	python3 -B debian/verify-proton.py \
 		$(BUILD)/bundle/files/lib/wine/aarch64-unix/win32u.so \
 		$(BUILD)/ntdll-build/ge/wine/build/dlls/win32u/win32u.so
+	python3 -B debian/verify-proton.py --executable \
+		$(BUILD)/bundle/files/bin-arm64/wineserver \
+		$(BUILD)/ntdll-build/ge/wine/build/server/wineserver
 	for soname in libfreetype.so.6 libfontconfig.so.1 libdbus-1.so.3 libEGL.so.1 libvulkan.so.1 liblsteamclient_overlay_bridge.so.1; do \
 		grep -aFq "$$soname" $(BUILD)/ntdll-build/ge/wine/build/dlls/win32u/win32u.so; \
 	done
@@ -121,6 +140,10 @@ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 		--dxvk $(BUILD)/bundle/files/lib/wine/aarch64-windows \
 		$(BUILD)/bundle/files/lib/wine/dxvk/aarch64-windows $(BUILD)/dxvk-out
 	grep -aFq 'Failed to allocate buffer storage' $(BUILD)/dxvk-out/d3d11.dll
+	PATH="$(CURDIR)/$(BUILD)/llvm-mingw/bin:$$PATH" python3 -B debian/verify-proton.py \
+		--dxvk $(BUILD)/bundle/files/lib/wine/i386-windows \
+		$(BUILD)/bundle/files/lib/wine/dxvk/i386-windows $(BUILD)/dxvk-out-x86
+	grep -aFq 'Failed to allocate buffer storage' $(BUILD)/dxvk-out-x86/d3d11.dll
 	test -x $(BUILD)/bundle/proton
 	test -f $(BUILD)/bundle/LICENSE && test -f $(BUILD)/bundle/LICENSE.OFL
 endif
@@ -134,6 +157,7 @@ override_dh_auto_install:
 	install -m755 $(BUILD)/ntdll-build/ge/wine/build/dlls/ntdll/ntdll.so $(PROTON_DIR)/ntdll.so
 	install -m755 $(BUILD)/ntdll-build/ge/wine/build/dlls/winepulse.drv/winepulse.so $(PROTON_DIR)/winepulse.so
 	install -m755 $(BUILD)/ntdll-build/ge/wine/build/dlls/win32u/win32u.so $(PROTON_DIR)/win32u.so
+	install -m755 $(BUILD)/ntdll-build/ge/wine/build/server/wineserver $(PROTON_DIR)/wineserver
 	install -m755 $(BUILD)/fex-wine-build/install/usr/lib/wine/aarch64-unix/libarm64ecfex.so \
 		$(PROTON_DIR)/fex/aarch64-unix/libarm64ecfex.so
 	install -m755 $(BUILD)/fex-wine-build/install/usr/lib/wine/aarch64-unix/libwow64fex.so \
@@ -144,8 +168,9 @@ override_dh_auto_install:
 		$(PROTON_DIR)/fex/aarch64-windows/libwow64fex.dll
 	install -m755 $(BUILD)/vkd3d-out/d3d12.dll $(PROTON_DIR)/vkd3d-proton/aarch64-windows/d3d12.dll
 	install -m755 $(BUILD)/vkd3d-out/d3d12core.dll $(PROTON_DIR)/vkd3d-proton/aarch64-windows/d3d12core.dll
-	install -d -m755 $(PROTON_DIR)/dxvk/aarch64-windows
+	install -d -m755 $(PROTON_DIR)/dxvk/aarch64-windows $(PROTON_DIR)/dxvk/i386-windows
 	install -m755 $(addprefix $(BUILD)/dxvk-out/,$(DXVK_DLLS)) $(PROTON_DIR)/dxvk/aarch64-windows/
+	install -m755 $(addprefix $(BUILD)/dxvk-out-x86/,$(DXVK_DLLS)) $(PROTON_DIR)/dxvk/i386-windows/
 	install -m755 debian/prepare-proton.py $(PROTON_DIR)/prepare-proton.py
 	install -m644 debian/arm64x.py $(PROTON_DIR)/arm64x.py
 	python3 -B debian/verify-proton.py --arm64x --ntdll $(PROTON_DIR)/ntdll.dll \

@@ -1,0 +1,37 @@
+From 32cad154a19add0eeff5a922f3ab84171e2cc835 Mon Sep 17 00:00:00 2001
+From: Marek Hajduczenia <179187-mhajduczenia@users.noreply.gitlab.gnome.org>
+Date: Thu, 24 Dec 2026 08:58:06 -0700
+Subject: [PATCH 2/4] gpu: skip DRM devices without a render node
+
+Display-only KMS devices register a card but no render node, so they are
+not GPUs. On Apple Silicon Macs the display controller (apple-drm) showed
+up as a second GPU with every value N/A.
+---
+ src/utils/gpu/mod.rs | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/src/utils/gpu/mod.rs b/src/utils/gpu/mod.rs
+index 521fed6..f0fc21d 100644
+--- a/src/utils/gpu/mod.rs
++++ b/src/utils/gpu/mod.rs
+@@ -294,6 +294,18 @@ impl Gpu {
+             bail!("blocklisted driver");
+         }
+ 
++        // Display-only KMS devices (e.g. the display controller of Apple Silicon Macs, driver
++        // apple-drm) register a card but no render node; they are not GPUs
++        let drm_dir = sysfs_device_path.join("drm");
++        if drm_dir.is_dir()
++            && glob(&format!("{}/renderD*", drm_dir.to_string_lossy()))?
++                .flatten()
++                .next()
++                .is_none()
++        {
++            bail!("no render node, display-only device");
++        }
++
+         let (gpu, gpu_category) = if vid == VID_AMD || driver == "amdgpu" {
+             (
+                 Gpu::Amd(AmdGpu::new(
+-- 
+2.53.0

@@ -1,0 +1,12 @@
+{
+  "source": "resources",
+  "version": "1.10.2-0ubuntu3.1+aurora1",
+  "kind": "rebuild",
+  "debian": {
+    "source": "resources",
+    "version": "1.10.2-0ubuntu3.1"
+  },
+  "cross": false,
+  "changes": "CPU temperature: fall back to the hottest cpu-*-thermal cluster thermal zone when no known hwmon or thermal zone exists (resources#741).\nGPU list: skip display-only DRM devices without a render node such as apple-drm (resources#742).\nGPU telemetry: parse drm-engine-render/compute and drm-total-system fdinfo for asahi and aurora-agx (resources#743).\nStorage list: treat auxiliary NVMe namespaces (nsid > 1) of APPLE SSD devices as virtual drives (resources#744).\nGPU manufacturer: fall back to the device-tree compatible vendor prefix for platform GPUs (resources#745).\nMemory speed: show N/A instead of 0 MT/s when SMBIOS reports missing or zero speed (resources#746).\nCPU virtualization: report KVM when lscpu has no Virtualization field and /dev/kvm exists (resources#747).\nHybrid CPUs: sum physical cores and take the highest max frequency across all lscpu blocks, with M3 unit test (resources#748, upstream cf7d9d4d).",
+  "notes": "Rebuild of Ubuntu 26.04's resources 1.10.2-0ubuntu3.1 (resolute-updates in the pinned snapshot, which bundles all vendored Rust crates in debian/missing-sources for offline builds). Carries the eight Apple Silicon patches from ubuntu-aurora#154 by Marek Hajduczenia. cross is false because Ubuntu's packaging runs cargo via meson without cross target configuration; CI builds natively on arm64."
+}

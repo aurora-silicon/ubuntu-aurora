@@ -1,0 +1,87 @@
+From 03338b5438ab5d80639475b6aa18f7834bfdb544 Mon Sep 17 00:00:00 2001
+From: Marek Hajduczenia <179187-mhajduczenia@users.noreply.gitlab.gnome.org>
+Date: Thu, 24 Dec 2026 08:58:06 -0700
+Subject: [PATCH 1/4] cpu: report the hottest cpu-*-thermal zone when no known
+ sensor exists
+
+Apple Silicon Macs expose one thermal zone per CPU cluster (cpu-e0-thermal,
+cpu-p0-thermal, ...) and none of the known hwmons or zone types, so the CPU
+temperature showed N/A. Fall back to collecting every cpu-*-thermal zone and
+report the maximum.
+---
+ src/utils/cpu.rs | 46 ++++++++++++++++++++++++++++++++++++++++------
+ 1 file changed, 40 insertions(+), 6 deletions(-)
+
+diff --git a/src/utils/cpu.rs b/src/utils/cpu.rs
+index 9c4bb4d..e2c4508 100644
+--- a/src/utils/cpu.rs
++++ b/src/utils/cpu.rs
+@@ -34,15 +34,41 @@ static RE_PROC_STAT: Lazy<Regex> = lazy_regex!(
+     r"cpu\d+ *(?P<user>\d*) *(?P<nice>\d*) *(?P<system>\d*) *(?P<idle>\d*) *(?P<iowait>\d*) *(?P<irq>\d*) *(?P<softirq>\d*) *(?P<steal>\d*) *(?P<guest>\d*) *(?P<guest_nice>\d*)"
+ );
+ 
+-static CPU_TEMPERATURE_PATH: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
++static CPU_TEMPERATURE_PATHS: LazyLock<Vec<PathBuf>> = LazyLock::new(|| {
+     search_for_hwmons(KNOWN_HWMONS)
+         .or_else(|| search_for_thermal_zones(KNOWN_THERMAL_ZONES))
++        .map(|path| vec![path])
+         .or_else(|| {
++            let zones = search_for_cluster_thermal_zones();
++            (!zones.is_empty()).then_some(zones)
++        })
++        .unwrap_or_else(|| {
+             warn!("No CPU temperature sensor found!");
+-            None
++            Vec::new()
+         })
+ });
+ 
++/// Per-cluster CPU thermal zones named `cpu-<cluster>-thermal`, as exposed on
++/// Apple Silicon (`cpu-e0-thermal`, `cpu-p0-thermal`, ...). The hottest one is reported.
++fn search_for_cluster_thermal_zones() -> Vec<PathBuf> {
++    let mut zones: Vec<PathBuf> = glob("/sys/class/thermal/thermal_zone*")
++        .unwrap()
++        .flatten()
++        .filter(|path| {
++            read_parsed::<String>(path.join("type"))
++                .is_ok_and(|t| t.starts_with("cpu-") && t.ends_with("-thermal"))
++        })
++        .map(|path| path.join("temp"))
++        .collect();
++    zones.sort();
++    if !zones.is_empty() {
++        debug!(
++            "CPU temperature sensors located at {zones:?} (per-cluster thermal zones, hottest is used)"
++        );
++    }
++    zones
++}
++
+ fn search_for_first_temp<S: AsRef<str>>(base_path: S) -> Option<PathBuf> {
+     glob(&format!("{}/temp*_input", base_path.as_ref()))
+         .unwrap()
+@@ -320,10 +346,18 @@ pub fn get_cpu_usage() -> Vec<Result<(u64, u64)>> {
+ ///
+ /// Will return `Err` if there was no way to read the CPU temperature.
+ pub fn get_temperature() -> Result<f32> {
+-    if let Some(path) = CPU_TEMPERATURE_PATH.as_ref() {
+-        read_sysfs_thermal(path)
+-    } else {
+-        bail!("no CPU temperature sensor found")
++    let mut hottest: Option<f32> = None;
++    let mut last_err = None;
++    for path in CPU_TEMPERATURE_PATHS.iter() {
++        match read_sysfs_thermal(path) {
++            Ok(t) => hottest = Some(hottest.map_or(t, |h| h.max(t))),
++            Err(e) => last_err = Some(e),
++        }
++    }
++    match (hottest, last_err) {
++        (Some(t), _) => Ok(t),
++        (None, Some(e)) => Err(e),
++        (None, None) => bail!("no CPU temperature sensor found"),
+     }
+ }
+ 
+-- 
+2.53.0

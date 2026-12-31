@@ -1,0 +1,89 @@
+From 317c288c2fb80618bc0be8afd7d51f377c86437b Mon Sep 17 00:00:00 2001
+From: Marek Hajduczenia <179187-mhajduczenia@users.noreply.gitlab.gnome.org>
+Date: Thu, 24 Dec 2026 09:15:10 -0700
+Subject: [PATCH 5/6] gpu: show the manufacturer of device-tree GPUs
+
+GPUs that are platform devices (Apple Silicon, other SoCs) have no PCI
+vendor, so Manufacturer showed N/A. Fall back to the vendor prefix of the
+device tree compatible string (e.g. apple,agx-t8122 -> Apple).
+---
+ src/ui/pages/gpu.rs  |  6 ++----
+ src/utils/gpu/mod.rs | 39 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 41 insertions(+), 4 deletions(-)
+
+diff --git a/src/ui/pages/gpu.rs b/src/ui/pages/gpu.rs
+index 396ad2a..5de50c6 100644
+--- a/src/ui/pages/gpu.rs
++++ b/src/ui/pages/gpu.rs
+@@ -241,10 +241,8 @@ impl ResGPU {
+         imp.temperature.graph().set_graph_color(0xa5, 0x1d, 0x2d);
+         imp.temperature.graph().set_locked_max_y(None);
+ 
+-        imp.manufacturer.set_subtitle(
+-            &gpu.get_vendor()
+-                .map_or_else(|_| i18n("N/A"), |vendor| vendor.name().to_string()),
+-        );
++        imp.manufacturer
++            .set_subtitle(&gpu.manufacturer().unwrap_or_else(|_| i18n("N/A")));
+ 
+         match gpu.gpu_identifier() {
+             GpuIdentifier::PciSlot(pci_slot) => {
+diff --git a/src/utils/gpu/mod.rs b/src/utils/gpu/mod.rs
+index f0fc21d..fc993bf 100644
+--- a/src/utils/gpu/mod.rs
++++ b/src/utils/gpu/mod.rs
+@@ -34,6 +34,22 @@ pub const VID_NVIDIA: u16 = 0x10DE;
+ 
+ const BLOCKLISTED_DRIVERS: &[&str] = &["simple-framebuffer", "evdi"];
+ 
++// Device tree vendor prefixes (Documentation/devicetree/bindings/vendor-prefixes.yaml) of
++// GPUs that are platform devices rather than PCI devices
++const DT_VENDOR_NAMES: &[(&str, &str)] = &[
++    ("allwinner", "Allwinner"),
++    ("amlogic", "Amlogic"),
++    ("apple", "Apple"),
++    ("arm", "Arm"),
++    ("brcm", "Broadcom"),
++    ("img", "Imagination Technologies"),
++    ("mediatek", "MediaTek"),
++    ("nvidia", "NVIDIA"),
++    ("qcom", "Qualcomm"),
++    ("rockchip", "Rockchip"),
++    ("samsung", "Samsung"),
++];
++
+ static RE_CARD_ENUMARATOR: Lazy<Regex> = lazy_regex!(r"(\d+)\/?$");
+ 
+ #[derive(Debug)]
+@@ -378,6 +394,29 @@ impl Gpu {
+         Ok(self.device().context("no device")?.vendor())
+     }
+ 
++    /// Returns the name of the GPU's manufacturer: the PCI vendor if the GPU is a PCI device,
++    /// otherwise the vendor prefix of its device tree `compatible` string (e.g. integrated GPUs
++    /// of Apple Silicon Macs and other SoCs, which are platform devices)
++    pub fn manufacturer(&self) -> Result<String> {
++        if let Ok(vendor) = self.get_vendor() {
++            return Ok(vendor.name().to_string());
++        }
++
++        let compatible = std::fs::read(self.sysfs_path().join("device/of_node/compatible"))
++            .context("no PCI vendor and no device tree compatible string")?;
++        let first = compatible.split(|b| *b == 0).next().unwrap_or_default();
++        let prefix = String::from_utf8_lossy(first)
++            .split_once(',')
++            .map(|(prefix, _)| prefix.to_owned())
++            .context("compatible string without a vendor prefix")?;
++
++        DT_VENDOR_NAMES
++            .iter()
++            .find(|(dt_prefix, _)| *dt_prefix == prefix)
++            .map(|(_, name)| (*name).to_string())
++            .with_context(|| format!("unknown device tree vendor prefix {prefix}"))
++    }
++
+     pub fn link(&self) -> Result<Link> {
+         if let GpuIdentifier::PciSlot(pci_slot) = self.gpu_identifier() {
+             let pcie_link = LinkData::from_pci_slot(&pci_slot)?;
+-- 
+2.53.0

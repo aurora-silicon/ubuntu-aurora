@@ -1,0 +1,65 @@
+Source: nautilus-dropbox
+Section: net
+Priority: optional
+Maintainer: Aurora Silicon <noreply@aurorasilicon.org>
+Build-Depends:
+ debhelper-compat (= 13),
+ autoconf,
+ automake,
+ dh-python,
+ libglib2.0-dev (>= 2.14.0),
+ libgtk-4-dev,
+ libnautilus-extension-dev (>= 43~rc),
+ libtool,
+ pkgconf,
+ python3:native,
+ python3-docutils,
+ python3-gi
+Standards-Version: 4.7.2
+Homepage: https://github.com/dropbox/nautilus-dropbox
+Rules-Requires-Root: no
+
+Package: dropbox-cli
+Architecture: all
+Depends:
+ dbus,
+ fontconfig,
+ gir1.2-gdkpixbuf-2.0,
+ gir1.2-gtk-3.0,
+ libsm6,
+ libxcomposite1,
+ libxdamage1,
+ libxmu6,
+ libxrender1,
+ libxslt1.1,
+ libxxf86vm1,
+ procps,
+ python3-gi,
+ python3-gpg,
+ ${misc:Depends},
+ ${python3:Depends}
+Recommends: xdg-utils
+Suggests: nautilus-dropbox
+Conflicts: dropbox
+Breaks: nautilus-dropbox (<< 2026.09.28-1~)
+Replaces: nautilus-dropbox (<< 2026.09.28-1~)
+Description: command-line interface and downloader for Dropbox (Aurora)
+ Provides the dropbox command-line interface, desktop launcher, and icons
+ from dropbox/nautilus-dropbox with native Linux aarch64 support.
+ .
+ Running "dropbox start -i" or launching Dropbox from the application menu
+ downloads Dropbox's native Linux client directly from Dropbox, verifies its
+ PGP signature via python3-gpg, and installs it into ~/.dropbox-dist.
+
+Package: nautilus-dropbox
+Architecture: arm64
+Depends:
+ dropbox-cli (= ${source:Version}),
+ ${misc:Depends},
+ ${shlibs:Depends}
+Enhances: nautilus
+Suggests: nautilus
+Description: Dropbox integration for Nautilus (Aurora)
+ Provides the native arm64 Nautilus 4 extension and sync-status emblems for
+ Dropbox, alongside the dropbox CLI and native aarch64 client downloader via
+ dropbox-cli.
