@@ -16,7 +16,7 @@ ones was a cross build (`build-package --cross`) on amd64.
 | mutter-aurora | mutter | mutter, mutter-common, mutter-common-bin, mutter-dev-bin, libmutter-51-0, libmutter-51-dev, libmutter-test-51, mutter-51-tests, gir1.2-mutter-51 | rebuild | 51.0-3+aurora1 | built (cross) |
 | gnome-settings-daemon-aurora | gnome-settings-daemon | gnome-settings-daemon, gnome-settings-daemon-common, gnome-settings-daemon-dev | rebuild | 51.0-2+aurora2 | recipe (source prepared + unit tests passed; arm64 CI build pending) |
 | plymouth | plymouth | plymouth, plymouth-themes, plymouth-label, plymouth-x11, libplymouth5, libplymouth-dev | rebuild | 26.134.222-1+aurora1 | built (cross) |
-| plymouth-theme-aurora | plymouth-theme-aurora | plymouth-theme-aurora (all) | native | 1 | built (emulated) |
+| plymouth-theme-aurora | plymouth-theme-aurora | plymouth-theme-aurora (all) | native | 3 | built (arm64) |
 | aurora-gnome-topbar | aurora-gnome-topbar | aurora-gnome-topbar (all) | native | 5 | built (GDM user `gdm`; installed by `ubuntu-gnome`) |
 | gnome-control-center-aurora (trackpad helper) | aurora-trackpad-click | aurora-trackpad-click (all) | upstream | 0.1+git20261221.2470925-1 | recipe (installed by `ubuntu-gnome` and KDE profiles) |
 | aurora-logos | aurora-logos | aurora-logos (all) | native | 1 | built |
@@ -185,12 +185,15 @@ would run only in native builds; cross builds are `nocheck`.
 
 ## plymouth-theme-aurora
 
-Native package with alarm-aurora's theme, logos (byte-identical to aura's),
+Native package based on alarm-aurora's theme. Its logos (byte-identical to aura's),
 `aurora-plymouth` helper, `plymouth-start.service.d/aurora-plymouth.conf`
-drop-in and `test_geometry.py` (run in `dh_auto_test`; its 9 tests pass in
-the emulated build), all byte for byte.
+drop-in and `test_geometry.py` are unchanged. Version 3 built on Ubuntu 26.04
+arm64 with `dpkg-buildpackage`. All nine geometry tests passed.
 
 Deviations:
+- On Retina panels the script prefers a 374 × 144 Ubuntu watermark rendered
+  at build time from the SVG in Ubuntu's `base-files`. A missing or mismatched
+  2× image falls back to scaling the spinner theme's watermark.
 - Initramfs: Debian's kernel packages prefer dracut, so the mkinitcpio hook and
   `mkinitcpio.conf.d` snippet are replaced by fedora-aurora's dracut module
   (`/usr/lib/dracut/modules.d/96aurora-plymouth`), which runs the helper at

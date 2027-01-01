@@ -20,6 +20,7 @@ Architecture: arm64
 Depends:
  aurora-userpages,
  fex-emu,
+ fex-emu-rootfs-ubuntu | fex-emu-rootfs,
  libgtk2.0-0t64,
  libibus-1.0-5,
  libopenal1,

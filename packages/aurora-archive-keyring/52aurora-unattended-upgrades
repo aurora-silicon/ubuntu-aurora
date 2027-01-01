@@ -56,6 +56,7 @@ Unattended-Upgrade::Package-Blacklist {
   "pipewire";
   "plymouth";
   "power-profiles-daemon$";
+  "resources$";
   "speakersafetyd$";
   "udisks2";
   "upower";

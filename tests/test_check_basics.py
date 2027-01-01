@@ -293,12 +293,13 @@ class CheckBasicsTests(unittest.TestCase):
         status = 'Package: libnm0\nStatus: install ok installed\nVersion: 1.54.3-2ubuntu3.1+aurora1\n\n' \
                  'Package: gir1.2-nm-1.0\nStatus: install ok installed\nVersion: 1.54.3-2ubuntu3.1+aurora1\n\n' \
                  'Package: libgbm1\nStatus: install ok installed\nSource: mesa\nVersion: 27.0.0~devel.1-1\n\n' \
+                 'Package: resources\nStatus: install ok installed\nVersion: 1.10.2-0ubuntu3.1+aurora1\n\n' \
                  'Package: curl\nStatus: install ok installed\nVersion: 8.1\n'
         config = (ROOT / 'packages/aurora-archive-keyring/52aurora-unattended-upgrades').read_text()
 
         def installed(root):
             write(root / 'var/lib/dpkg/status', status)
-        self.assert_fails('gnome', installed, 'does not name gir1.2-nm-1.0, libgbm1, libnm0')
+        self.assert_fails('gnome', installed, 'does not name gir1.2-nm-1.0, libgbm1, libnm0, resources')
         self.fresh()
 
         def protected(root):

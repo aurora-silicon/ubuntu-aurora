@@ -155,10 +155,13 @@ override_dh_auto_install:
 	[ -e $$vk ] || vk=$(LAYER)/usr/$(GUEST_LIBDIR)/libvulkan_asahi.so; \
 	strings $$vk | grep -F "), Borealis"
 
+# Source updates reset the guest to the host version in track-sources.py.
+host_version = $(shell dpkg-parsechangelog -SVersion | sed -E 's/\+guest[0-9]+$$//')
+
 # Record the exact source of the bundled ldconfig.
 override_dh_gencontrol:
 	source=$$(dpkg-query -W -f='$${source:Package} (= $${source:Version})' libc-bin) && \
-		dh_gencontrol -- "-Vglibc:Built-Using=$$source"
+		dh_gencontrol -- "-Vglibc:Built-Using=$$source" "-Vmesa:HostVersion=$(host_version)"
 
 override_dh_auto_clean:
 	rm -rf build-tools b64 $(AURORA)

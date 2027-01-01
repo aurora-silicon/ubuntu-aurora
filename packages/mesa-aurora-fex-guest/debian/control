@@ -57,8 +57,8 @@ Package: mesa-aurora-fex-guest
 Architecture: all
 Built-Using: ${glibc:Built-Using}
 Depends:
- libgl1-mesa-dri (= ${source:Version}),
- mesa-vulkan-drivers (= ${source:Version}),
+ libgl1-mesa-dri (= ${mesa:HostVersion}),
+ mesa-vulkan-drivers (= ${mesa:HostVersion}),
  mount,
  python3,
  util-linux,

@@ -12,6 +12,9 @@ override_dh_auto_install:
 	# Byte-identical to aura's data/aurora_128.png and aurora_256.png.
 	install -Dm644 aurora-logo-128.png $(THEME)/aurora-logo-128.png
 	install -Dm644 aurora-logo-256.png $(THEME)/aurora-logo-256.png
+	# Ubuntu base-files ships the SVG beside the spinner's 1x PNG.
+	rsvg-convert --zoom 2 --output $(THEME)/watermark-2x.png \
+	  /usr/share/pixmaps/ubuntu-logo-text-dark.svg
 	install -Dm755 aurora-plymouth debian/plymouth-theme-aurora/usr/libexec/aurora-plymouth
 	install -Dm644 aurora-plymouth.conf \
 	  debian/plymouth-theme-aurora/usr/lib/systemd/system/plymouth-start.service.d/aurora-plymouth.conf

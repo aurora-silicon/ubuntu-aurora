@@ -2,12 +2,6 @@
 
 > **Note:** The detailed notes below are inherited from `debian-aurora` (Debian testing snapshot `20261120T000000Z`). See [docs/alarm-parity.md](../alarm-parity.md) for current Ubuntu 26.04 (`resolute`) recipe versions.
 
-On Ubuntu 26.04, `aurora-wifi-firmware` 0.3-12 compares the Wi-Fi and
-Bluetooth files for this board and allows up to three boots for Wi-Fi to
-connect after a refresh. The architecture-independent package built with
-`dpkg-buildpackage -A` on amd64 and all 163 helper tests passed. An arm64
-build and a cold boot remain to be checked.
-
 Debian testing (forky) counterparts of alarm-aurora's Secure Enclave, Touch ID and device-service packages. All of them build with `scripts/build-package --cross`. In cross mode sbuild switches on the `cross nocheck` profiles, so no package ran its tests during these builds. The Python and shell suites of aurora-xart, aurora-diag and aurora-wifi-firmware were run on the host from the pinned sources and passed. libfprint and fprintd were also built emulated (arm64 build root under qemu, no `--cross`), which runs their tests: see their sections.
 
 ## Summary

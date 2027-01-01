@@ -1,10 +1,10 @@
 {
   "source": "fex-emu-rootfs-ubuntu",
-  "version": "26.04+aurora1",
+  "version": "26.04+aurora2",
   "kind": "native",
   "build_on": "amd64",
   "network": true,
-  "changes": "Initial Ubuntu 26.04 (resolute) x86-64 and i386 FEX RootFS image (/usr/share/fex-emu/RootFS/default.erofs) with graphics_provider.json, stock multiarch Mesa GL/Vulkan, static x86-64 ldconfig, and libxcb-keysyms1 from Ubuntu main and universe only.",
+  "changes": "Preserve a pre-existing unowned /usr/share/fex-emu/RootFS/default.erofs image across install, upgrade, abort-install, and removal; keep packages.manifest uncompressed.\nInitial Ubuntu 26.04 (resolute) x86-64 and i386 FEX RootFS image (/usr/share/fex-emu/RootFS/default.erofs) with graphics_provider.json, stock multiarch Mesa GL/Vulkan, static x86-64 ldconfig, and libxcb-keysyms1 from Ubuntu main and universe only.",
   "alarm": [
     "fex-emu-rootfs-arch"
   ],
