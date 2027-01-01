@@ -1,4 +1,4 @@
-"""Check that the transitional aurora-memory-pager 0.1.0-2 safety update disables loop swap, bounds daemon stop, restores zram0 cleanly without zswap, and deletes no swap files."""
+"""Check that the transitional aurora-memory-pager 0.1.0-2 safety update disables loop swap cleanly for next boot without live zswap/zram0/daemon-reload changes or swapfile deletion."""
 import json
 from pathlib import Path
 import subprocess
@@ -33,7 +33,7 @@ class MemoryPagerTests(unittest.TestCase):
         self.assertNotIn('aurora-memory-pager-cleanup', parity)
         self.assertIn('No swap files are deleted automatically', parity)
 
-    def test_postinst_bounded_stop_process_check_zram_zswap_and_notices(self):
+    def test_postinst_bounded_stop_no_live_zswap_zram_or_reload_and_honest_notices(self):
         postinst_path = PACKAGE / 'debian/aurora-memory-pager.postinst'
         proc = subprocess.run(['sh', '-n', str(postinst_path)], capture_output=True, text=True, check=False)
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -41,13 +41,11 @@ class MemoryPagerTests(unittest.TestCase):
         self.assertIn('dpkg --compare-versions "$2" lt-nl 0.1.0-2~', postinst)
         self.assertIn('timeout -k 2 18 deb-systemd-invoke stop aurora-pagerd.service', postinst)
         self.assertIn('deb-systemd-helper disable aurora-pagerd.service', postinst)
-        zswap_idx = postinst.index("printf 'N\\n' > /sys/module/zswap/parameters/enabled")
-        zswap_read_idx = postinst.index('zswap_enabled=$(cat /sys/module/zswap/parameters/enabled')
-        zram_idx = postinst.index('systemctl start dev-zram0.swap')
-        self.assertLess(zswap_idx, zswap_read_idx)
-        self.assertLess(zswap_read_idx, zram_idx)
-        self.assertIn('zram0 was left stopped to avoid double compression. Please restart now.', postinst)
+        self.assertNotIn('zswap', postinst)
+        self.assertNotIn('dev-zram0.swap', postinst)
+        self.assertNotIn('daemon-reload', postinst)
         self.assertIn('pager_is_running', postinst)
+        self.assertIn('non_zram_swap_active', postinst)
         self.assertIn('ActiveState', postinst)
         self.assertIn('MainPID', postinst)
         self.assertIn('/proc/[0-9]*/comm', postinst)
@@ -55,18 +53,25 @@ class MemoryPagerTests(unittest.TestCase):
         self.assertNotIn('aurora-memory-pager-cleanup', postinst)
         self.assertNotIn('swapfile', postinst)
 
-        notice = (
-            'The memory pager has been switched off because it could freeze the '
-            'computer when memory runs out. Please save your work and restart soon. '
-            'Normal memory compression (zram) is back after that.'
+        active_warn = (
+            'The old swap is still in use. Close large programs, save your work '
+            'and restart NOW: until the restart the computer can still freeze.'
+        )
+        idle_notice = (
+            'The memory pager is now off. Please restart to get normal '
+            'compressed memory back.'
         )
         cleanup_note = (
             'After the restart you can delete the old swap files in '
             '/var/swap/aurora-pager to get the disk space back.'
         )
-        self.assertIn(notice, postinst)
+        self.assertIn(active_warn, postinst)
+        self.assertIn(idle_notice, postinst)
         self.assertIn(cleanup_note, postinst)
-        for doc in ('debian/NEWS', 'debian/README.Debian'):
-            collapsed = ' '.join((PACKAGE / doc).read_text().split())
-            self.assertIn(notice, collapsed)
-            self.assertIn(cleanup_note, collapsed)
+        readme = ' '.join((PACKAGE / 'debian/README.Debian').read_text().split())
+        self.assertIn(active_warn, readme)
+        self.assertIn(idle_notice, readme)
+        self.assertIn(cleanup_note, readme)
+        news = ' '.join((PACKAGE / 'debian/NEWS').read_text().split())
+        self.assertIn('restart NOW: until the restart the computer can still freeze.', news)
+        self.assertIn(cleanup_note, news)

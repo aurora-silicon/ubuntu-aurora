@@ -10,12 +10,12 @@ Rules-Requires-Root: no
 Package: aurora-memory-pager
 Architecture: arm64
 Depends: ${misc:Depends}
-Description: disabled Aurora memory pager safety update (restores zram0)
+Description: disabled Aurora memory pager safety update (restores zram0 on reboot)
  Transitional safety update for aurora-memory-pager 0.1.0-1.
  .
  The memory pager has been switched off because it could freeze the
  computer when memory runs out. Upgrading stops and disables
  aurora-pagerd (with a bounded wait so upgrades never block on active
- swapoff), removes the zram0 suppression drop-in (starting zram0
- immediately when no swap is active), and ships no pager daemon or loop
- unit.
+ swapoff), removes the zram0 suppression drop-in so normal compressed
+ memory returns on reboot without changing live zswap/swap state, and
+ ships no pager daemon or loop unit.

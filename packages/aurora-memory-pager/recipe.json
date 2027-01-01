@@ -5,7 +5,7 @@
   "upstream": {
     "pin": "aurora-memory-pager"
   },
-  "changes": "Disable aurora-pagerd with a bounded 20 s stop and post-stop process check, remove the zram-generator override, start dev-zram0.swap immediately if no swap is active, remove unchanged /etc/aurora/pager.conf, and instruct users to delete old /var/swap/aurora-pager files after restarting.\nPackage the opt-in Aurora memory pager with zswap and on-demand encrypted swapfiles.",
+  "changes": "Disable aurora-pagerd with a bounded 20 s stop and post-stop process check, remove the zram-generator override (without touching live zswap, zram0, or daemon-reload so reboot restores zram0 cleanly), remove unchanged /etc/aurora/pager.conf, and warn users immediately when old non-zram swap is still active.\nPackage the opt-in Aurora memory pager with zswap and on-demand encrypted swapfiles.",
   "alarm": [
     "aurora-memory-pager"
   ]

@@ -21,6 +21,11 @@ pager_is_running() {
     return 1
 }
 
+non_zram_swap_active() {
+    [ -r /proc/swaps ] || return 1
+    awk 'NR > 1 && $1 !~ /^\/dev\/zram[0-9]+$/ { found = 1 } END { exit(found ? 0 : 1) }' /proc/swaps 2>/dev/null
+}
+
 if [ "$1" = "configure" ]; then
     if [ -n "${2:-}" ] && dpkg --compare-versions "$2" lt-nl 0.1.0-2~; then
         if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
@@ -36,30 +41,14 @@ if [ "$1" = "configure" ]; then
             deb-systemd-helper purge aurora-pagerd.service >/dev/null 2>&1 || true
         fi
         rm -f "${DPKG_ROOT:-}/etc/systemd/system/multi-user.target.wants/aurora-pagerd.service"
-        if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
-            systemctl --system daemon-reload >/dev/null 2>&1 || true
-            # Restore normal zram0 immediately only when no swap at all is active
-            # and aurora-pagerd has exited. Turn zswap off first (0.1.0-1 enabled
-            # it and does not disable it on exit) so zram0 never runs under zswap;
-            # never disable zswap while old loop swap is still active.
-            if [ -r /proc/swaps ] && [ "$(awk 'NR > 1 { c++ } END { print c + 0 }' /proc/swaps 2>/dev/null)" -eq 0 ] && ! pager_is_running; then
-                if [ -e /sys/module/zswap/parameters/enabled ]; then
-                    printf 'N\n' > /sys/module/zswap/parameters/enabled 2>/dev/null || true
-                    zswap_enabled=$(cat /sys/module/zswap/parameters/enabled 2>/dev/null || true)
-                else
-                    zswap_enabled=N
-                fi
-                if [ "$zswap_enabled" = "N" ] || [ "$zswap_enabled" = "0" ]; then
-                    systemctl start dev-zram0.swap >/dev/null 2>&1 || true
-                else
-                    echo "Could not turn zswap off before starting zram0; zram0 was left stopped to avoid double compression. Please restart now." >&2
-                fi
-            fi
-        fi
         if [ -z "${DPKG_ROOT:-}" ] && pager_is_running; then
             echo "aurora-pagerd is still running while stopping old swap; it is disabled for the next boot. Please restart now." >&2
         fi
-        echo "The memory pager has been switched off because it could freeze the computer when memory runs out. Please save your work and restart soon. Normal memory compression (zram) is back after that." >&2
+        if [ -z "${DPKG_ROOT:-}" ] && non_zram_swap_active; then
+            echo "The old swap is still in use. Close large programs, save your work and restart NOW: until the restart the computer can still freeze." >&2
+        else
+            echo "The memory pager is now off. Please restart to get normal compressed memory back." >&2
+        fi
         echo "After the restart you can delete the old swap files in /var/swap/aurora-pager to get the disk space back." >&2
     elif [ -z "${2:-}" ]; then
         echo "aurora-memory-pager 0.1.0-2: the memory pager is currently switched off; normal memory compression (zram) remains active." >&2

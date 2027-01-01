@@ -1,10 +1,14 @@
 aurora-memory-pager (0.1.0-2) aurora; urgency=high
 
   The memory pager has been switched off because it could freeze the
-  computer when memory runs out. Please save your work and restart soon.
-  Normal memory compression (zram) is back after that.
+  computer when memory runs out.
+
+  If the old swap is still in use, close large programs, save your work
+  and restart NOW: until the restart the computer can still freeze.
+  Otherwise, the memory pager is now off; please restart to get normal
+  compressed memory back.
 
   After the restart you can delete the old swap files in
   /var/swap/aurora-pager to get the disk space back.
 
- -- Aurora Silicon <noreply@aurorasilicon.org>  Fri, 01 Jan 2027 06:26:00 +0000
+ -- Aurora Silicon <noreply@aurorasilicon.org>  Fri, 01 Jan 2027 06:41:00 +0000
