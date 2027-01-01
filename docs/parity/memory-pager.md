@@ -1,28 +1,26 @@
-# On-demand encrypted swap
+# aurora-memory-pager
 
-Installing `aurora-memory-pager` opts into a different swap policy at the next
-boot. Keep the existing zram package installed. The pager suppresses generated
-zram0 to prevent double compression and leaves other swap devices alone.
-Do not start it by hand while the system is relying on zram.
+`aurora-memory-pager` `0.1.0-2` is a transitional safety update that disables
+`aurora-pagerd` on Ubuntu 26.04 while loop-backed encrypted swapfile hangs
+under memory pressure are resolved upstream.
 
-The daemon selects WKdm, zstd or lz4 according to kernel support. It sets
-`vm.page-cluster=0`, `vm.watermark_boost_factor=0` and, with compressed
-swap, `vm.swappiness=180`. Swapfiles under `/var/swap/aurora-pager` grow
-under pressure. Without an encrypted filesystem, loop and dm-crypt support
-are required. If encryption fails or free space is too low, no new swapfile
-is added. Keep at least 2 GiB or 10% of the filesystem free, whichever is larger,
-in addition to space for swap.
-
-After reboot check `systemctl status aurora-pagerd`, `aurora-pagerd status --json`,
-`swapon --show` and `/sys/module/zswap/parameters/compressor`. For rollback,
-close memory-intensive apps, wait for the pager to release its files, remove
-the package and reboot. Disabling the service alone leaves the generator
-override in place. Never delete an active swapfile.
-
-## Packaging
-
-The arm64 recipe builds the same pinned source as the ALARM package and
-enables the service without starting it during installation. The test binary
-runs on the build machine. To check the package on amd64, run
-`scripts/build-package --cross aurora-memory-pager`. The recipe and preset
-checks pass locally. A boot and pressure test on an 8 GB Mac is outstanding.
+- Existing `0.1.0-1` installations upgrading to `0.1.0-2` stop
+  `aurora-pagerd.service` with a 20 s time limit (so an active `swapoff`
+  cannot block `dpkg`), disable and purge it via `deb-systemd-helper` so it
+  cannot start on the next boot, verify afterwards whether `aurora-pagerd` is
+  still running (printing an immediate restart notice if so), remove
+  `/usr/lib/systemd/zram-generator.conf.d/90-aurora-pagerd.conf`, and remove
+  an unchanged `/etc/aurora/pager.conf` via `rm_conffile`.
+- `postinst` does not write to `zswap`, does not start `dev-zram0.swap`, and
+  does not call `systemctl --system daemon-reload`, avoiding live zswap/zram0
+  activation while old swap may still be active; normal `zram0` returns on
+  the next boot.
+- When any non-`zram` swap is active in `/proc/swaps`, `postinst` prints an
+  urgent warning to close large programs, save work, and restart immediately
+  because the freeze risk lasts until reboot; otherwise it reports that the
+  pager is off and prompts for a restart to restore compressed memory.
+- No swap files are deleted automatically. Users are instructed to delete old
+  swap files in `/var/swap/aurora-pager` (or a custom `swap_dir` preserved in
+  `/etc/aurora/pager.conf.dpkg-bak`) after restarting.
+- New installations remain inert and leave Ubuntu's default `zram0` swap
+  active.

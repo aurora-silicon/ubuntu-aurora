@@ -1,0 +1,25 @@
+aurora-memory-pager 0.1.0-2
+
+The memory pager has been switched off because it could freeze the computer
+when memory runs out.
+
+If the old swap is still in use:
+  The old swap is still in use. Close large programs, save your work and
+  restart NOW: until the restart the computer can still freeze.
+
+Otherwise:
+  The memory pager is now off. Please restart to get normal compressed memory
+  back.
+
+After the restart you can delete the old swap files in /var/swap/aurora-pager
+to get the disk space back.
+
+Upgrading from 0.1.0-1 stops and disables aurora-pagerd.service (with a 20 s
+wait limit so an upgrade cannot hang on an active swapoff), removes
+/usr/lib/systemd/zram-generator.conf.d/90-aurora-pagerd.conf so Ubuntu's
+default zram0 swap returns on the next boot (without touching live zswap or
+starting zram0 before reboot), and removes an unchanged /etc/aurora/pager.conf.
+This package does not delete any swap files automatically.
+
+You may also remove this package cleanly with:
+  sudo apt remove aurora-memory-pager
