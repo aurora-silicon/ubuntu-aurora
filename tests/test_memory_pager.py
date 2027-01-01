@@ -40,6 +40,8 @@ class MemoryPagerTests(unittest.TestCase):
         postinst = postinst_path.read_text()
         self.assertIn('dpkg --compare-versions "$2" lt-nl 0.1.0-2~', postinst)
         self.assertIn('timeout -k 2 18 deb-systemd-invoke stop aurora-pagerd.service', postinst)
+        self.assertEqual(postinst.count('deb-systemd-invoke stop'), 1)
+        self.assertIn('[ -r /proc/swaps ] && command -v awk >/dev/null 2>&1 || return 0', postinst)
         self.assertIn('deb-systemd-helper disable aurora-pagerd.service', postinst)
         self.assertNotIn('zswap', postinst)
         self.assertNotIn('dev-zram0.swap', postinst)

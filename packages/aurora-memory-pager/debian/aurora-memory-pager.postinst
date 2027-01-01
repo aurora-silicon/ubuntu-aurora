@@ -22,19 +22,16 @@ pager_is_running() {
 }
 
 non_zram_swap_active() {
-    [ -r /proc/swaps ] || return 1
+    [ -r /proc/swaps ] && command -v awk >/dev/null 2>&1 || return 0
     awk 'NR > 1 && $1 !~ /^\/dev\/zram[0-9]+$/ { found = 1 } END { exit(found ? 0 : 1) }' /proc/swaps 2>/dev/null
 }
 
 if [ "$1" = "configure" ]; then
     if [ -n "${2:-}" ] && dpkg --compare-versions "$2" lt-nl 0.1.0-2~; then
-        if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+        if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ] && command -v timeout >/dev/null 2>&1; then
             # Bound stop to 20 s: 0.1.0-1 exit can wait on a running swapoff.
-            if command -v timeout >/dev/null 2>&1; then
-                timeout -k 2 18 deb-systemd-invoke stop aurora-pagerd.service </dev/null >/dev/null 2>&1 || true
-            else
-                deb-systemd-invoke stop aurora-pagerd.service </dev/null >/dev/null 2>&1 || true
-            fi
+            # If timeout is absent, skip stopping rather than risk blocking dpkg.
+            timeout -k 2 18 deb-systemd-invoke stop aurora-pagerd.service </dev/null >/dev/null 2>&1 || true
         fi
         if command -v deb-systemd-helper >/dev/null 2>&1; then
             deb-systemd-helper disable aurora-pagerd.service >/dev/null 2>&1 || true
