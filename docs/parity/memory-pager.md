@@ -12,10 +12,11 @@ under memory pressure are resolved upstream.
   `/usr/lib/systemd/zram-generator.conf.d/90-aurora-pagerd.conf`, and remove
   an unchanged `/etc/aurora/pager.conf` via `rm_conffile`.
 - When no swap is active and `aurora-pagerd` has exited, `postinst` turns
-  `zswap` off (`/sys/module/zswap/parameters/enabled` -> `N`) before starting
-  `dev-zram0.swap` immediately, avoiding zswap-over-zram double compression.
-  When old swap is still active, neither `zswap` nor `dev-zram0.swap` is
-  changed until reboot.
+  `zswap` off (`/sys/module/zswap/parameters/enabled` -> `N`) and reads it
+  back; only if `zswap` reports `N`/`0` (or the parameter does not exist)
+  does it start `dev-zram0.swap` immediately, otherwise it leaves `zram0`
+  stopped and prints `"Please restart now."`. When old swap is still active,
+  neither `zswap` nor `dev-zram0.swap` is changed until reboot.
 - No swap files are deleted automatically. Users are instructed to delete old
   swap files in `/var/swap/aurora-pager` (or a custom `swap_dir` preserved in
   `/etc/aurora/pager.conf.dpkg-bak`) after restarting.

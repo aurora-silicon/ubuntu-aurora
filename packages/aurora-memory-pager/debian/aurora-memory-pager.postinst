@@ -43,10 +43,17 @@ if [ "$1" = "configure" ]; then
             # it and does not disable it on exit) so zram0 never runs under zswap;
             # never disable zswap while old loop swap is still active.
             if [ -r /proc/swaps ] && [ "$(awk 'NR > 1 { c++ } END { print c + 0 }' /proc/swaps 2>/dev/null)" -eq 0 ] && ! pager_is_running; then
-                if [ -w /sys/module/zswap/parameters/enabled ]; then
+                if [ -e /sys/module/zswap/parameters/enabled ]; then
                     printf 'N\n' > /sys/module/zswap/parameters/enabled 2>/dev/null || true
+                    zswap_enabled=$(cat /sys/module/zswap/parameters/enabled 2>/dev/null || true)
+                else
+                    zswap_enabled=N
                 fi
-                systemctl start dev-zram0.swap >/dev/null 2>&1 || true
+                if [ "$zswap_enabled" = "N" ] || [ "$zswap_enabled" = "0" ]; then
+                    systemctl start dev-zram0.swap >/dev/null 2>&1 || true
+                else
+                    echo "Could not turn zswap off before starting zram0; zram0 was left stopped to avoid double compression. Please restart now." >&2
+                fi
             fi
         fi
         if [ -z "${DPKG_ROOT:-}" ] && pager_is_running; then
