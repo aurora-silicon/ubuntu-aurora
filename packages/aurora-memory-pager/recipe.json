@@ -5,7 +5,7 @@
   "upstream": {
     "pin": "aurora-memory-pager"
   },
-  "changes": "Disable aurora-pagerd, remove the zram-generator override, start dev-zram0.swap immediately if no swap is active, remove unchanged /etc/aurora/pager.conf, and safely clean up inactive /var/swap/aurora-pager/swapfile<N> files on upgrade and on the next boot so existing 0.1.0-1 installations never use loop swap.\nPackage the opt-in Aurora memory pager with zswap and on-demand encrypted swapfiles.",
+  "changes": "Disable aurora-pagerd with a bounded 20 s stop and post-stop process check, remove the zram-generator override, start dev-zram0.swap immediately if no swap is active, remove unchanged /etc/aurora/pager.conf, and instruct users to delete old /var/swap/aurora-pager files after restarting.\nPackage the opt-in Aurora memory pager with zswap and on-demand encrypted swapfiles.",
   "alarm": [
     "aurora-memory-pager"
   ]

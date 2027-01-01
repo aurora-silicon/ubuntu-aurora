@@ -4,9 +4,7 @@ aurora-memory-pager (0.1.0-2) aurora; urgency=high
   computer when memory runs out. Please save your work and restart soon.
   Normal memory compression (zram) is back after that.
 
-  Unused swapfiles in /var/swap/aurora-pager/swapfile<number> are removed
-  automatically (immediately if inactive, or on the next restart). If you
-  configured a custom swap_dir in /etc/aurora/pager.conf, those files are
-  left untouched and can be removed manually after restarting.
+  After the restart you can delete the old swap files in
+  /var/swap/aurora-pager to get the disk space back.
 
- -- Aurora Silicon <noreply@aurorasilicon.org>  Fri, 01 Jan 2027 06:10:00 +0000
+ -- Aurora Silicon <noreply@aurorasilicon.org>  Fri, 01 Jan 2027 06:26:00 +0000

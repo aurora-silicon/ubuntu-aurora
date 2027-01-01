@@ -1,9 +1,7 @@
-"""Check that the transitional aurora-memory-pager 0.1.0-2 safety update disables loop swap, restores zram0, and cleans up unused swapfiles safely."""
+"""Check that the transitional aurora-memory-pager 0.1.0-2 safety update disables loop swap, bounds daemon stop, restores zram0, and deletes no swap files."""
 import json
-import os
 from pathlib import Path
 import subprocess
-import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,69 +21,43 @@ class MemoryPagerTests(unittest.TestCase):
         maint = (PACKAGE / 'debian/aurora-memory-pager.maintscript').read_text()
         self.assertIn('rm_conffile /etc/aurora/pager.conf 0.1.0-2~ aurora-memory-pager', maint)
 
-    def test_never_installs_daemon_loop_or_zram_override_and_carries_notice(self):
+    def test_no_swapfile_cleanup_shipped_and_no_daemon_or_loop(self):
+        self.assertFalse((PACKAGE / 'debian/aurora-memory-pager-cleanup').exists())
+        self.assertFalse((PACKAGE / 'debian/aurora-memory-pager-cleanup.service').exists())
         rules = (PACKAGE / 'debian/rules').read_text()
         self.assertNotIn('install-memory-pager', rules)
         self.assertNotIn('zram-size = 0', rules)
         self.assertNotIn('modprobe@loop.service', rules)
-        self.assertIn('aurora-memory-pager-cleanup', rules)
-        postinst = (PACKAGE / 'debian/aurora-memory-pager.postinst').read_text()
-        self.assertIn('deb-systemd-invoke stop aurora-pagerd.service', postinst)
+        self.assertNotIn('aurora-memory-pager-cleanup', rules)
+
+    def test_postinst_bounded_stop_process_check_zram_and_notices(self):
+        postinst_path = PACKAGE / 'debian/aurora-memory-pager.postinst'
+        proc = subprocess.run(['sh', '-n', str(postinst_path)], capture_output=True, text=True, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        postinst = postinst_path.read_text()
+        self.assertIn('timeout -k 2 18 deb-systemd-invoke stop aurora-pagerd.service', postinst)
         self.assertIn('deb-systemd-helper disable aurora-pagerd.service', postinst)
         self.assertIn('systemctl start dev-zram0.swap', postinst)
+        self.assertIn('pager_is_running', postinst)
+        self.assertIn('ActiveState', postinst)
+        self.assertIn('MainPID', postinst)
+        self.assertIn('/proc/[0-9]*/comm', postinst)
+        self.assertIn('Please restart now.', postinst)
+        self.assertNotIn('aurora-memory-pager-cleanup', postinst)
+        self.assertNotIn('swapfile', postinst)
+
         notice = (
             'The memory pager has been switched off because it could freeze the '
             'computer when memory runs out. Please save your work and restart soon. '
             'Normal memory compression (zram) is back after that.'
         )
+        cleanup_note = (
+            'After the restart you can delete the old swap files in '
+            '/var/swap/aurora-pager to get the disk space back.'
+        )
         self.assertIn(notice, postinst)
+        self.assertIn(cleanup_note, postinst)
         for doc in ('debian/NEWS', 'debian/README.Debian'):
             collapsed = ' '.join((PACKAGE / doc).read_text().split())
             self.assertIn(notice, collapsed)
-
-    def test_cleanup_script_only_removes_inactive_regular_swapfiles(self):
-        cleanup = PACKAGE / 'debian/aurora-memory-pager-cleanup'
-        with tempfile.TemporaryDirectory() as td:
-            tmp = Path(td)
-            swap_dir = tmp / 'aurora-pager'
-            swap_dir.mkdir()
-            sf0 = swap_dir / 'swapfile0'
-            sf1 = swap_dir / 'swapfile1'
-            sf2 = swap_dir / 'swapfile2'
-            sf3 = swap_dir / 'swapfile3'
-            other = swap_dir / 'keep-me'
-            sf0.write_bytes(b'inactive')
-            sf1.write_bytes(b'active-swap')
-            sf2.write_bytes(b'active-loop')
-            sf3.symlink_to(other)
-            other.write_bytes(b'user-file')
-
-            proc_swaps = tmp / 'swaps'
-            proc_swaps.write_text(f'Filename\tType\tSize\tUsed\tPriority\n{sf1}\tfile\t1024\t0\t50\n')
-            sys_block = tmp / 'sys_block'
-            loop0 = sys_block / 'loop0/loop'
-            loop0.mkdir(parents=True)
-            (loop0 / 'backing_file').write_text(f'{sf2}\n')
-
-            env = dict(os.environ,
-                       AURORA_PAGER_SWAP_DIR=str(swap_dir),
-                       AURORA_PAGER_PROC_SWAPS=str(proc_swaps),
-                       AURORA_PAGER_SYS_BLOCK=str(sys_block))
-            proc = subprocess.run(['sh', str(cleanup)], env=env, capture_output=True, text=True, check=False)
-            self.assertEqual(proc.returncode, 0, proc.stderr)
-            self.assertFalse(sf0.exists())
-            self.assertTrue(sf1.exists())
-            self.assertTrue(sf2.exists())
-            self.assertTrue(sf3.is_symlink())
-            self.assertTrue(other.exists())
-            self.assertTrue(swap_dir.is_dir())
-
-            # Once active refs and non-swapfiles are gone, swap_dir itself is removed.
-            sf1.unlink()
-            sf2.unlink()
-            sf3.unlink()
-            other.unlink()
-            (swap_dir / 'swapfile7').write_bytes(b'inactive2')
-            proc2 = subprocess.run(['sh', str(cleanup)], env=env, capture_output=True, text=True, check=False)
-            self.assertEqual(proc2.returncode, 0, proc2.stderr)
-            self.assertFalse(swap_dir.exists())
+            self.assertIn(cleanup_note, collapsed)

@@ -1,11 +1,35 @@
 #!/bin/sh
 set -e
 
+pager_is_running() {
+    if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
+        state=$(systemctl show -p ActiveState --value aurora-pagerd.service 2>/dev/null || true)
+        case "$state" in
+            active|activating|reloading|deactivating) return 0 ;;
+        esac
+        mainpid=$(systemctl show -p MainPID --value aurora-pagerd.service 2>/dev/null || true)
+        if [ -n "$mainpid" ] && [ "$mainpid" != "0" ] && [ -d "/proc/$mainpid" ]; then
+            return 0
+        fi
+    fi
+    for comm in /proc/[0-9]*/comm; do
+        [ -r "$comm" ] || continue
+        if [ "$(cat "$comm" 2>/dev/null || true)" = "aurora-pagerd" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 if [ "$1" = "configure" ]; then
     if [ -n "${2:-}" ]; then
         if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
-            # aurora-pagerd exits on SIGTERM without calling swapoff on active files.
-            deb-systemd-invoke stop aurora-pagerd.service >/dev/null 2>&1 || true
+            # Bound stop to 20 s: 0.1.0-1 exit can wait on a running swapoff.
+            if command -v timeout >/dev/null 2>&1; then
+                timeout -k 2 18 deb-systemd-invoke stop aurora-pagerd.service </dev/null >/dev/null 2>&1 || true
+            else
+                deb-systemd-invoke stop aurora-pagerd.service </dev/null >/dev/null 2>&1 || true
+            fi
         fi
         if command -v deb-systemd-helper >/dev/null 2>&1; then
             deb-systemd-helper disable aurora-pagerd.service >/dev/null 2>&1 || true
@@ -19,10 +43,11 @@ if [ "$1" = "configure" ]; then
                 systemctl start dev-zram0.swap >/dev/null 2>&1 || true
             fi
         fi
-        if [ -z "${DPKG_ROOT:-}" ] && [ -x /usr/libexec/aurora-memory-pager-cleanup ]; then
-            /usr/libexec/aurora-memory-pager-cleanup || true
+        if [ -z "${DPKG_ROOT:-}" ] && pager_is_running; then
+            echo "aurora-pagerd is still running while stopping old swap; it is disabled for the next boot. Please restart now." >&2
         fi
         echo "The memory pager has been switched off because it could freeze the computer when memory runs out. Please save your work and restart soon. Normal memory compression (zram) is back after that." >&2
+        echo "After the restart you can delete the old swap files in /var/swap/aurora-pager to get the disk space back." >&2
     else
         echo "aurora-memory-pager 0.1.0-2: the memory pager is currently switched off; normal memory compression (zram) remains active." >&2
     fi
@@ -33,7 +58,7 @@ fi
 if [ "$1" = "configure" ] && [ -n "${2:-}" ] && [ -f "${DPKG_ROOT:-}/etc/aurora/pager.conf.dpkg-bak" ]; then
     custom_dir=$(awk -F= '/^[[:space:]]*swap_dir[[:space:]]*=/ { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2 }' "${DPKG_ROOT:-}/etc/aurora/pager.conf.dpkg-bak" 2>/dev/null | tail -n 1 || true)
     if [ -n "$custom_dir" ] && [ "$custom_dir" != "/var/swap/aurora-pager" ]; then
-        echo "Note: custom swap_dir ($custom_dir) was not modified; remove any old swapfiles there manually after restarting." >&2
+        echo "Note: custom swap_dir ($custom_dir) was not modified; after the restart you can delete old swap files there to get the disk space back." >&2
     fi
 fi
 

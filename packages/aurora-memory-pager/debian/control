@@ -15,6 +15,7 @@ Description: disabled Aurora memory pager safety update (restores zram0)
  .
  The memory pager has been switched off because it could freeze the
  computer when memory runs out. Upgrading stops and disables
- aurora-pagerd, removes the zram0 suppression drop-in (starting zram0
- immediately when no swap is active), removes unused default swapfiles
- under /var/swap/aurora-pager, and ships no pager daemon or loop unit.
+ aurora-pagerd (with a bounded wait so upgrades never block on active
+ swapoff), removes the zram0 suppression drop-in (starting zram0
+ immediately when no swap is active), and ships no pager daemon or loop
+ unit.
