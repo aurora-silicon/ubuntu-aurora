@@ -4,6 +4,10 @@ dest = $(CURDIR)/debian/aurora-memory-pager
 %:
 	dh $@
 
+override_dh_auto_clean:
+
+override_dh_auto_configure:
+
 override_dh_auto_build:
 
 override_dh_auto_test:
@@ -13,8 +17,6 @@ override_dh_auto_install:
 		$(dest)/usr/libexec/aurora-memory-pager-cleanup
 	install -Dm644 debian/aurora-memory-pager-cleanup.service \
 		$(dest)/usr/lib/systemd/system/aurora-memory-pager-cleanup.service
-	install -Dm644 debian/README.Debian \
-		$(dest)/usr/share/doc/aurora-memory-pager/README.Debian
 
 override_dh_installsystemd:
 	dh_installsystemd --no-start aurora-memory-pager-cleanup.service

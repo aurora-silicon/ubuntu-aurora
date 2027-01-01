@@ -23,16 +23,18 @@ if [ "$1" = "configure" ]; then
             /usr/libexec/aurora-memory-pager-cleanup || true
         fi
         echo "The memory pager has been switched off because it could freeze the computer when memory runs out. Please save your work and restart soon. Normal memory compression (zram) is back after that." >&2
-        if [ -f "${DPKG_ROOT:-}/etc/aurora/pager.conf.dpkg-bak" ]; then
-            custom_dir=$(awk -F= '/^[[:space:]]*swap_dir[[:space:]]*=/ { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2 }' "${DPKG_ROOT:-}/etc/aurora/pager.conf.dpkg-bak" 2>/dev/null | tail -n 1 || true)
-            if [ -n "$custom_dir" ] && [ "$custom_dir" != "/var/swap/aurora-pager" ]; then
-                echo "Note: custom swap_dir ($custom_dir) was not modified; remove any old swapfiles there manually after restarting." >&2
-            fi
-        fi
     else
         echo "aurora-memory-pager 0.1.0-2: the memory pager is currently switched off; normal memory compression (zram) remains active." >&2
     fi
 fi
 
 #DEBHELPER#
+
+if [ "$1" = "configure" ] && [ -n "${2:-}" ] && [ -f "${DPKG_ROOT:-}/etc/aurora/pager.conf.dpkg-bak" ]; then
+    custom_dir=$(awk -F= '/^[[:space:]]*swap_dir[[:space:]]*=/ { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2 }' "${DPKG_ROOT:-}/etc/aurora/pager.conf.dpkg-bak" 2>/dev/null | tail -n 1 || true)
+    if [ -n "$custom_dir" ] && [ "$custom_dir" != "/var/swap/aurora-pager" ]; then
+        echo "Note: custom swap_dir ($custom_dir) was not modified; remove any old swapfiles there manually after restarting." >&2
+    fi
+fi
+
 exit 0
