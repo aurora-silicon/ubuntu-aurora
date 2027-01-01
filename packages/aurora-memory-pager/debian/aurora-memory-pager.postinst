@@ -1,0 +1,38 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    if [ -n "${2:-}" ]; then
+        if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+            # aurora-pagerd exits on SIGTERM without calling swapoff on active files.
+            deb-systemd-invoke stop aurora-pagerd.service >/dev/null 2>&1 || true
+        fi
+        if command -v deb-systemd-helper >/dev/null 2>&1; then
+            deb-systemd-helper disable aurora-pagerd.service >/dev/null 2>&1 || true
+            deb-systemd-helper purge aurora-pagerd.service >/dev/null 2>&1 || true
+        fi
+        rm -f "${DPKG_ROOT:-}/etc/systemd/system/multi-user.target.wants/aurora-pagerd.service"
+        if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+            systemctl --system daemon-reload >/dev/null 2>&1 || true
+            # Restore normal zram0 immediately when no swap at all is active.
+            if [ -r /proc/swaps ] && [ "$(awk 'NR > 1 { c++ } END { print c + 0 }' /proc/swaps 2>/dev/null)" -eq 0 ]; then
+                systemctl start dev-zram0.swap >/dev/null 2>&1 || true
+            fi
+        fi
+        if [ -z "${DPKG_ROOT:-}" ] && [ -x /usr/libexec/aurora-memory-pager-cleanup ]; then
+            /usr/libexec/aurora-memory-pager-cleanup || true
+        fi
+        echo "The memory pager has been switched off because it could freeze the computer when memory runs out. Please save your work and restart soon. Normal memory compression (zram) is back after that." >&2
+        if [ -f "${DPKG_ROOT:-}/etc/aurora/pager.conf.dpkg-bak" ]; then
+            custom_dir=$(awk -F= '/^[[:space:]]*swap_dir[[:space:]]*=/ { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2 }' "${DPKG_ROOT:-}/etc/aurora/pager.conf.dpkg-bak" 2>/dev/null | tail -n 1 || true)
+            if [ -n "$custom_dir" ] && [ "$custom_dir" != "/var/swap/aurora-pager" ]; then
+                echo "Note: custom swap_dir ($custom_dir) was not modified; remove any old swapfiles there manually after restarting." >&2
+            fi
+        fi
+    else
+        echo "aurora-memory-pager 0.1.0-2: the memory pager is currently switched off; normal memory compression (zram) remains active." >&2
+    fi
+fi
+
+#DEBHELPER#
+exit 0

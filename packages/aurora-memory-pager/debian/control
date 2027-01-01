@@ -9,8 +9,12 @@ Rules-Requires-Root: no
 
 Package: aurora-memory-pager
 Architecture: arm64
-Depends: btrfs-progs, cryptsetup-bin, kmod, systemd, ${shlibs:Depends}, ${misc:Depends}
-Description: compressed memory and on-demand encrypted swap for Aurora
- Selects zswap and manages encrypted swapfiles under memory pressure.
- Installing this package suppresses generated zram0 swap on the next
- boot. Remove it and reboot to restore the previous generator policy.
+Depends: ${misc:Depends}
+Description: disabled Aurora memory pager safety update (restores zram0)
+ Transitional safety update for aurora-memory-pager 0.1.0-1.
+ .
+ The memory pager has been switched off because it could freeze the
+ computer when memory runs out. Upgrading stops and disables
+ aurora-pagerd, removes the zram0 suppression drop-in (starting zram0
+ immediately when no swap is active), removes unused default swapfiles
+ under /var/swap/aurora-pager, and ships no pager daemon or loop unit.

@@ -1,0 +1,11 @@
+[Unit]
+Description=Remove inactive swapfiles left by aurora-memory-pager 0.1.0-1
+ConditionPathIsDirectory=/var/swap/aurora-pager
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/aurora-memory-pager-cleanup
+
+[Install]
+WantedBy=multi-user.target

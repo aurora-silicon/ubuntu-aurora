@@ -1,0 +1,12 @@
+aurora-memory-pager (0.1.0-2) aurora; urgency=high
+
+  The memory pager has been switched off because it could freeze the
+  computer when memory runs out. Please save your work and restart soon.
+  Normal memory compression (zram) is back after that.
+
+  Unused swapfiles in /var/swap/aurora-pager/swapfile<number> are removed
+  automatically (immediately if inactive, or on the next restart). If you
+  configured a custom swap_dir in /etc/aurora/pager.conf, those files are
+  left untouched and can be removed manually after restarting.
+
+ -- Aurora Silicon <noreply@aurorasilicon.org>  Fri, 01 Jan 2027 06:10:00 +0000
