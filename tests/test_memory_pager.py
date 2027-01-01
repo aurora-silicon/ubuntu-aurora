@@ -1,4 +1,4 @@
-"""Check that the transitional aurora-memory-pager 0.1.0-2 safety update disables loop swap, bounds daemon stop, restores zram0, and deletes no swap files."""
+"""Check that the transitional aurora-memory-pager 0.1.0-2 safety update disables loop swap, bounds daemon stop, restores zram0 cleanly without zswap, and deletes no swap files."""
 import json
 from pathlib import Path
 import subprocess
@@ -29,15 +29,21 @@ class MemoryPagerTests(unittest.TestCase):
         self.assertNotIn('zram-size = 0', rules)
         self.assertNotIn('modprobe@loop.service', rules)
         self.assertNotIn('aurora-memory-pager-cleanup', rules)
+        parity = (ROOT / 'docs/parity/memory-pager.md').read_text()
+        self.assertNotIn('aurora-memory-pager-cleanup', parity)
+        self.assertIn('No swap files are deleted automatically', parity)
 
-    def test_postinst_bounded_stop_process_check_zram_and_notices(self):
+    def test_postinst_bounded_stop_process_check_zram_zswap_and_notices(self):
         postinst_path = PACKAGE / 'debian/aurora-memory-pager.postinst'
         proc = subprocess.run(['sh', '-n', str(postinst_path)], capture_output=True, text=True, check=False)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         postinst = postinst_path.read_text()
+        self.assertIn('dpkg --compare-versions "$2" lt-nl 0.1.0-2~', postinst)
         self.assertIn('timeout -k 2 18 deb-systemd-invoke stop aurora-pagerd.service', postinst)
         self.assertIn('deb-systemd-helper disable aurora-pagerd.service', postinst)
-        self.assertIn('systemctl start dev-zram0.swap', postinst)
+        zswap_idx = postinst.index("printf 'N\\n' > /sys/module/zswap/parameters/enabled")
+        zram_idx = postinst.index('systemctl start dev-zram0.swap')
+        self.assertLess(zswap_idx, zram_idx)
         self.assertIn('pager_is_running', postinst)
         self.assertIn('ActiveState', postinst)
         self.assertIn('MainPID', postinst)

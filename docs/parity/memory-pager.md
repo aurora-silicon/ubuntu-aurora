@@ -4,13 +4,20 @@
 `aurora-pagerd` on Ubuntu 26.04 while loop-backed encrypted swapfile hangs
 under memory pressure are resolved upstream.
 
-- Existing `0.1.0-1` installations upgrading to `0.1.0-2` stop and disable
-  `aurora-pagerd.service`, remove `/usr/lib/systemd/zram-generator.conf.d/90-aurora-pagerd.conf`,
-  start `dev-zram0.swap` immediately when no swap is active, remove unchanged
-  `/etc/aurora/pager.conf`, and safely remove inactive
-  `/var/swap/aurora-pager/swapfile<number>` files immediately and via a
-  one-shot boot unit (`aurora-memory-pager-cleanup.service`).
-- Custom `swap_dir` locations are never deleted automatically; their path is
-  noted if present in `/etc/aurora/pager.conf.dpkg-bak`.
+- Existing `0.1.0-1` installations upgrading to `0.1.0-2` stop
+  `aurora-pagerd.service` with a 20 s time limit (so an active `swapoff`
+  cannot block `dpkg`), disable and purge it so it cannot start on the next
+  boot, verify afterwards whether `aurora-pagerd` is still running (printing
+  an immediate restart notice if so), remove
+  `/usr/lib/systemd/zram-generator.conf.d/90-aurora-pagerd.conf`, and remove
+  an unchanged `/etc/aurora/pager.conf` via `rm_conffile`.
+- When no swap is active and `aurora-pagerd` has exited, `postinst` turns
+  `zswap` off (`/sys/module/zswap/parameters/enabled` -> `N`) before starting
+  `dev-zram0.swap` immediately, avoiding zswap-over-zram double compression.
+  When old swap is still active, neither `zswap` nor `dev-zram0.swap` is
+  changed until reboot.
+- No swap files are deleted automatically. Users are instructed to delete old
+  swap files in `/var/swap/aurora-pager` (or a custom `swap_dir` preserved in
+  `/etc/aurora/pager.conf.dpkg-bak`) after restarting.
 - New installations remain inert and leave Ubuntu's default `zram0` swap
   active.
