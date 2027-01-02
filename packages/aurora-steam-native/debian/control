@@ -32,6 +32,7 @@ Depends:
  ${shlibs:Depends}
 Recommends:
  aurora-proton,
+ fex-emu-steam,
  gir1.2-adw-1,
  gir1.2-gtk-4.0,
  libnotify-bin,

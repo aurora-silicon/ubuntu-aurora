@@ -19,3 +19,11 @@ class SteamGuestTests(unittest.TestCase):
         launcher = next(p for p in packages if p["Package"] == "aurora-steam-native")
         depends = [dep.strip() for dep in launcher["Depends"].split(",")]
         self.assertIn("fex-emu-rootfs-ubuntu | fex-emu-rootfs", depends)
+
+    def test_launcher_recommends_fex_emu_steam(self):
+        root = Path(__file__).resolve().parents[1]
+        control = (root / "packages/aurora-steam-native/debian/control").read_text()
+        packages = [Parser().parsestr(p) for p in control.split("\n\n")]
+        launcher = next(p for p in packages if p["Package"] == "aurora-steam-native")
+        recommends = [dep.strip() for dep in launcher["Recommends"].split(",")]
+        self.assertIn("fex-emu-steam", recommends)
