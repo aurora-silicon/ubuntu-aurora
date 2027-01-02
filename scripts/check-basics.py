@@ -11,6 +11,8 @@ with Debian's file names:
   GL         factory images leave Mesa driver selection automatic
   terminal   desktops ship their terminal and its launcher
   shell      Ubuntu GNOME has an editor, rsync, Bash completion and command suggestions
+  software   Ubuntu GNOME ships GNOME Software with its Flatpak plugin and Flathub remote
+  setup-pages GNOME first setup skips Ubuntu's snap App Center page
   wallpaper  GNOME's backgrounds and default picture; Plasma's wallpapers
   logos      Aurora's icons and About logo are present and valid
   network    NetworkManager is enabled; desktops ship its settings UI
@@ -255,9 +257,52 @@ def check_dock(root):
     if not docks:
         return 'GNOME Shell has no default dock'
     for section, dock in docks.items():
-        browsers = [name for name in re.findall(r"'([^']*)'", dock) if 'firefox' in name]
+        entries = re.findall(r"'([^']*)'", dock)
+        browsers = [name for name in entries if 'firefox' in name]
         if not any(root.path(f'/usr/share/applications/{name}').is_file() for name in browsers):
             return f'Firefox is missing from the default dock ({section}): {browsers or "not listed"}'
+        dead = [name for name in entries if 'snap-store' in name]
+        if dead:
+            return f'snap-store is still in the default dock ({section}): {dead}'
+        if ('org.gnome.Software.desktop' not in entries
+                or not root.path('/usr/share/applications/org.gnome.Software.desktop').is_file()):
+            return f'GNOME Software is missing from the default dock ({section})'
+    return None
+
+
+def check_software(root):
+    """GNOME ships GNOME Software with its Flatpak plugin and Flathub configured."""
+    binary = root.path('/usr/bin/gnome-software')
+    if not binary.is_file() or not binary.stat().st_mode & stat.S_IXOTH:
+        return '/usr/bin/gnome-software is missing or not executable'
+    if not root.path('/usr/share/applications/org.gnome.Software.desktop').is_file():
+        return '/usr/share/applications/org.gnome.Software.desktop is missing'
+    usr_lib = root.path('/usr/lib')
+    if not any(usr_lib.glob('*/gnome-software/plugins-*/libgs_plugin_flatpak.so')):
+        return 'gnome-software-plugin-flatpak (libgs_plugin_flatpak.so) is missing'
+    config = root.text('/var/lib/flatpak/repo/config')
+    if config is None:
+        return '/var/lib/flatpak/repo/config is missing: Flathub is not configured'
+    url = config_value([config], '[remote "flathub"]', 'url') or ''
+    if url.rstrip('/') != 'https://dl.flathub.org/repo':
+        return f'Flathub remote is missing or points to {url or "(unset)"!r}'
+    if (config_value([config], '[remote "flathub"]', 'xa.disable') or '').lower() in ('true', '1'):
+        return 'Flathub remote is disabled in /var/lib/flatpak/repo/config'
+    if (config_value([config], '[remote "flathub"]', 'gpg-verify') or 'true').lower() in ('false', '0'):
+        return 'Flathub remote disables GPG verification'
+    keys = root.path('/var/lib/flatpak/repo/flathub.trustedkeys.gpg')
+    if not keys.is_file() or not keys.stat().st_size:
+        return '/var/lib/flatpak/repo/flathub.trustedkeys.gpg is missing or empty'
+    return None
+
+
+def check_setup_pages(root):
+    """The first setup must not show Ubuntu's snap App Center page."""
+    vendor = root.path('/etc/gnome-initial-setup/vendor.conf')
+    texts = [vendor.read_text(errors='replace')] if vendor.is_file() else []
+    pages = [page.strip() for page in (config_value(texts, '[pages]', 'skip') or '').split(';') if page.strip()]
+    if 'apps' not in pages:
+        return "the first setup shows Ubuntu's App Center page (vendor.conf does not skip apps)"
     return None
 
 
@@ -950,7 +995,9 @@ def main():
             checks.append(('logos', check_logos(root)))
         if args.profile == 'gnome':
             checks.append(('shell', check_shell_tools(root)))
+            checks.append(('software', check_software(root)))
             checks.append(('dock', check_dock(root)))
+            checks.append(('setup-pages', check_setup_pages(root)))
         checks.append(('hostname', check_hostname(root, args.profile)))
         checks.append(('network', check_network(root, args.profile)))
         checks.append(('time', check_time(root)))
