@@ -1,0 +1,14 @@
+--- a/debian/control
++++ b/debian/control
+@@ -22,5 +22,5 @@
+                libboost-system-dev,
+                libboost-thread-dev,
+-               libembree-dev [amd64],
++               libembree-dev [amd64 arm64],
+                libepoxy-dev,
+                libfftw3-dev,
+--- a/debian/rules
++++ b/debian/rules
+@@ -7 +7 @@
+-ifeq ($(DEB_HOST_ARCH),amd64)
++ifneq (,$(filter $(DEB_HOST_ARCH),amd64 arm64))
