@@ -14,7 +14,7 @@ class FirefoxRecipeTests(unittest.TestCase):
     def test_firefox_recipe_and_patches(self):
         loaded = recipe.load('firefox', root=ROOT)
         self.assertEqual(loaded['kind'], 'rebuild')
-        self.assertEqual(loaded['version'], '162.0.2-1+aurora1')
+        self.assertEqual(loaded['version'], '162.0.2-1+aurora2')
         self.assertEqual(loaded['debian']['source'], 'firefox')
         self.assertEqual(loaded['debian']['version'], '162.0.2-1')
         self.assertEqual(loaded['debian']['suite'], 'unstable')
@@ -32,6 +32,7 @@ class FirefoxRecipeTests(unittest.TestCase):
             '0004-Enable-remote-platform-video-encoder-by-default.patch',
             '0005-Provide-sized-operator-delete-in-wasm32-cxxalloc.patch',
             '0006-Provide-aborting-cxa-stubs-for-wasm32-rlbox.patch',
+            '0007-wayland-enable-native-video-layers-on-Apple-AGX-Mesa-and-fix-SDR-scanout.patch',
         ])
         v4l2_patch = (pkg / 'patches/0003-FFmpeg-enable-V4L2-M2M-hardware-H.264-HEVC-encoding.patch').read_text()
         self.assertIn('HasV4L2M2MEncoder(AV_CODEC_ID_H264)', v4l2_patch)
@@ -40,6 +41,13 @@ class FirefoxRecipeTests(unittest.TestCase):
         pref_patch = (pkg / 'patches/0004-Enable-remote-platform-video-encoder-by-default.patch').read_text()
         self.assertIn('media.use-remote-encoder.video.platform', pref_patch)
         self.assertIn('+  value: true\n', pref_patch)
+        wayland_patch = (
+            pkg / 'patches/0007-wayland-enable-native-video-layers-on-Apple-AGX-Mesa-and-fix-SDR-scanout.patch'
+        ).read_text()
+        self.assertIn('FEATURE_FAILURE_WEBRENDER_COMPOSITOR_DISABLED', wayland_patch)
+        self.assertIn('mesa/aurora', wayland_patch)
+        self.assertIn('supports_rounded_clip_promotion', wayland_patch)
+        self.assertIn('zwp_linux_buffer_params_v1_destroy(params);', wayland_patch)
 
     def test_invalid_debian_snapshot_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
