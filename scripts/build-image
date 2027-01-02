@@ -189,7 +189,11 @@ case $desktop in
       plymouth plymouth-theme-aurora gamemode aurora-gamemode gstreamer1.0-plugins-bad
       ptyxis gnome-terminal- os-prober- cloud-init- kdump-tools-
       ubuntu-insights- ubuntu-report- whoopsie-
-      nano bash-completion rsync);;
+      nano bash-completion rsync
+      language-pack-en language-pack-es language-pack-fr language-pack-de
+      language-pack-it language-pack-pt language-pack-ru language-pack-zh-hans
+      language-pack-gnome-en language-pack-gnome-es language-pack-gnome-fr language-pack-gnome-de
+      language-pack-gnome-it language-pack-gnome-pt language-pack-gnome-ru language-pack-gnome-zh-hans);;
 esac
 # Image builds only install pinned packages and never need localized package
 # descriptions; skipping Translation-* indices matches mmdebstrap and avoids

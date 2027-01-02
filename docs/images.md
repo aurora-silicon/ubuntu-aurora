@@ -46,6 +46,7 @@ The build follows `alarm-aurora` and `debian-aurora`'s `scripts/build-image` ste
 ### Locale, accounts, and GDM/Touch ID
 
 - The default `en_US.UTF-8` locale is written to both `/etc/default/locale` (PAM) and `/etc/locale.conf` (systemd).
+- `ubuntu-gnome` preinstalls Ubuntu's 8 desktop language packs (`language-pack-{en,es,fr,de,it,pt,ru,zh-hans}` and `language-pack-gnome-*`) so first-boot localization works offline, while `language-selector-gnome` handles additional languages on demand. `locale-gen` compiles all locales listed under `/var/lib/locales/supported.d/` alongside `en_US.UTF-8`.
 - A system `wheel` group is created for `aurora-firstboot`, `root` is locked, and `/etc/default/useradd` sets `SHELL=/bin/bash`.
 - `aurora-system-fixes` carries a drop-in for `gnome-initial-setup-copy-worker.service` pointing `--src` at `/run/gdm3/gnome-initial-setup`, the folder where Ubuntu's GDM leaves the choices of GNOME's first setup, and overrides Ubuntu's `10_ubuntu-settings.gschema.override` with `power-button-action='suspend'` so Touch ID does not pop up a power-off dialog.
 

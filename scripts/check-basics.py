@@ -8,6 +8,8 @@ with Debian's file names:
 
   locale     a UTF-8 default (/etc/default/locale and /etc/locale.conf)
              that is actually generated
+  languages  Ubuntu GNOME preinstalls Ubuntu's 8 desktop language packs, their
+             locales, and language-selector-gnome
   GL         factory images leave Mesa driver selection automatic
   terminal   desktops ship their terminal and its launcher
   shell      Ubuntu GNOME has an editor, rsync, Bash completion and command suggestions
@@ -63,6 +65,18 @@ TERMINALS = {
 }
 # Sessions read /etc/default/locale (pam_env); systemd reads /etc/locale.conf.
 LOCALE_FILES = ('/etc/default/locale', '/etc/locale.conf')
+# Ubuntu's 8 preinstalled desktop languages: (supported.d file, representative
+# generated locale, GNOME locale-langpack catalog directory).
+GNOME_LANGUAGES = (
+    ('en', 'en_US.UTF-8', 'en_GB'),
+    ('es', 'es_ES.UTF-8', 'es'),
+    ('fr', 'fr_FR.UTF-8', 'fr'),
+    ('de', 'de_DE.UTF-8', 'de'),
+    ('it', 'it_IT.UTF-8', 'it'),
+    ('pt', 'pt_BR.UTF-8', 'pt'),
+    ('ru', 'ru_RU.UTF-8', 'ru'),
+    ('zh-hans', 'zh_CN.UTF-8', 'zh_CN'),
+)
 
 
 class Root:
@@ -146,6 +160,23 @@ def check_locale(root):
             return f'no UTF-8 default locale: {file} has LANG={lang or "(unset)"}'
         if not locale_generated(root, lang):
             return f'the default locale {lang} ({file}) is not generated'
+    return None
+
+
+def check_languages(root):
+    """Ubuntu GNOME ships Ubuntu's 8 desktop language packs and language-selector-gnome."""
+    selector = root.path('/usr/bin/gnome-language-selector')
+    if not selector.is_file() or not selector.stat().st_mode & stat.S_IXOTH:
+        return '/usr/bin/gnome-language-selector is missing or not executable'
+    for pack, locale, catalog in GNOME_LANGUAGES:
+        supported = root.path(f'/var/lib/locales/supported.d/{pack}')
+        if not supported.is_file() or not supported.stat().st_size:
+            return f'language-pack-{pack} is missing (/var/lib/locales/supported.d/{pack})'
+        if not locale_generated(root, locale):
+            return f'locale {locale} for language-pack-{pack} is not generated'
+        mo = root.path(f'/usr/share/locale-langpack/{catalog}/LC_MESSAGES/gnome-shell.mo')
+        if not mo.is_file() or not mo.stat().st_size:
+            return f'language-pack-gnome-{pack} is missing (/usr/share/locale-langpack/{catalog}/LC_MESSAGES/gnome-shell.mo)'
     return None
 
 
@@ -949,6 +980,7 @@ def main():
             checks.append(('wallpaper', check_wallpaper(root, args.profile)))
             checks.append(('logos', check_logos(root)))
         if args.profile == 'gnome':
+            checks.append(('languages', check_languages(root)))
             checks.append(('shell', check_shell_tools(root)))
             checks.append(('dock', check_dock(root)))
         checks.append(('hostname', check_hostname(root, args.profile)))
