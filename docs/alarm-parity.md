@@ -85,7 +85,7 @@ Details and deviations: [parity/boot.md](parity/boot.md).
 | aurora-xart | aurora-xart | upstream | 0.2.0-3 | built |
 | aurora-bless (+nvram, btsync, panel-nits) | aurora-bless | upstream | 0.4.4.aurora9-1 | built |
 | aurora-diag | aurora-diag | upstream | 0.6.0-1 | built |
-| aurora-upgrade (+ aurora-stub, apfuse) | aurora-stub-tools | upstream (apfs pin, aurora-installer component) | 0.1.0-2 | recipe |
+| aurora-upgrade (+ aurora-stub, apfuse) | aurora-stub-tools | upstream (apfs pin, aurora-installer component) | 0.1.0-8 | recipe |
 | aurora-kbd-light | aurora-kbd-light | upstream | 0.1.0-4 | built |
 | aurora-camera-denoise | aurora-camera-denoise | upstream | 0.1.0-7 | built |
 | libinput, libinput-tools | libinput | rebuild | recipe | recipe |
