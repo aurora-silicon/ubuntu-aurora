@@ -156,6 +156,22 @@ class CheckBasicsTests(unittest.TestCase):
                 write(u / 'lib/systemd/system' / unit, '[Install]\nWantedBy=multi-user.target\n')
                 link(e / 'systemd/system' / target / unit, f'/usr/lib/systemd/system/{unit}')
         if profile == 'gnome':
+            write(u / 'bin/gnome-language-selector', mode=0o755)
+            locales = (
+                ('en', 'en_US.utf8', 'en_GB'),
+                ('es', 'es_ES.utf8', 'es'),
+                ('fr', 'fr_FR.utf8', 'fr'),
+                ('de', 'de_DE.utf8', 'de'),
+                ('it', 'it_IT.utf8', 'it'),
+                ('pt', 'pt_BR.utf8', 'pt'),
+                ('ru', 'ru_RU.utf8', 'ru'),
+                ('zh-hans', 'zh_CN.utf8', 'zh_CN'),
+            )
+            write(u / 'lib/locale/locale-archive',
+                  b'\0' + b'\0'.join(loc.encode() for _, loc, _ in locales) + b'\0')
+            for pack, loc, catalog in locales:
+                write(root / f'var/lib/locales/supported.d/{pack}', f'{loc} UTF-8\n')
+                write(u / f'share/locale-langpack/{catalog}/LC_MESSAGES/gnome-shell.mo', b'mo')
             write(u / 'bin/gnome-terminal', mode=0o755)
             for command in ('bin/nano', 'bin/rsync', 'lib/command-not-found'):
                 write(u / command, mode=0o755)
@@ -384,6 +400,27 @@ class CheckBasicsTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.fresh()
                 self.assert_fails('gnome', lambda root: (root / path).unlink(), '/' + path)
+
+    def test_gnome_requires_language_packs_and_selector(self):
+        self.assert_fails('gnome', lambda root: (root / 'usr/bin/gnome-language-selector').unlink(),
+                          '/usr/bin/gnome-language-selector')
+        self.fresh()
+        self.assert_fails('gnome', lambda root: (root / 'usr/bin/gnome-language-selector').chmod(0o644),
+                          'missing or not executable')
+        self.fresh()
+        self.assert_fails('gnome', lambda root: (root / 'var/lib/locales/supported.d/zh-hans').unlink(),
+                          'language-pack-zh-hans')
+        self.fresh()
+        self.assert_fails('gnome', lambda root: write(root / 'usr/lib/locale/locale-archive', b'\0en_US.utf8\0'),
+                          'es_ES.UTF-8')
+        self.fresh()
+        self.assert_fails('gnome',
+                          lambda root: (root / 'usr/share/locale-langpack/en_GB/LC_MESSAGES/gnome-shell.mo').unlink(),
+                          'language-pack-gnome-en')
+        self.fresh()
+        self.assert_fails('gnome',
+                          lambda root: (root / 'usr/share/locale-langpack/zh_CN/LC_MESSAGES/gnome-shell.mo').unlink(),
+                          'language-pack-gnome-zh-hans')
 
     def test_gnome_rejects_non_executable_commands(self):
         self.assert_fails('gnome', lambda root: (root / 'usr/bin/rsync').chmod(0o644),
