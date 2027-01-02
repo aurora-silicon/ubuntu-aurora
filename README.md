@@ -92,7 +92,7 @@ Each channel is designed to be served at `https://aurorasilicon.org/ubuntu-auror
 
 ## CI
 
-`.github/workflows/` drives `checks.yml`, `packages.yml`, `deploy-pages.yml`, `images.yml`, and `publish-payload.yml` for `aurora-silicon/ubuntu-aurora`.
+`.github/workflows/` drives `checks.yml`, `packages.yml`, `deploy-pages.yml`, `images.yml`, and `publish-payload.yml` for `aurora-silicon/ubuntu-aurora`. While the repository variable `AUTO_DEPLOY_TESTING` is `false`, a push to main only builds packages; a manual `packages.yml` run signs and publishes them.
 
 ## Contributing
 
