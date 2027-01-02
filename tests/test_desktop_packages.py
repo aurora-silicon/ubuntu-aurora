@@ -50,6 +50,14 @@ class DesktopPackageTests(unittest.TestCase):
         # Without it GStreamer has no VP9 parser, and VP9 stays on the CPU.
         self.assertIn('gstreamer1.0-plugins-bad', desktop_packages('gnome'))
 
+    def test_gnome_ships_software_with_flatpak_plugin(self):
+        gnome = desktop_packages('gnome')
+        base = re.search(r'(?ms)^packages=\((.*?)\)\n', BUILD_IMAGE).group(1).split()
+        for package in ('gnome-software', 'gnome-software-plugin-flatpak'):
+            self.assertIn(package, gnome)
+            self.assertNotIn(package, base)
+        self.assertNotIn('gnome-software-plugin-snap', gnome)
+
     def test_gnome_ships_extensions_app(self):
         gnome = desktop_packages('gnome')
         kde = desktop_packages('kde')

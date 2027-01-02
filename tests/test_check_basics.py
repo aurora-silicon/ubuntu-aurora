@@ -167,11 +167,18 @@ class CheckBasicsTests(unittest.TestCase):
             write(u / 'share/glib-2.0/schemas/org.gnome.desktop.background.gschema.xml',
                   "<key name=\"picture-uri\" type=\"s\">\n<default>'file:///usr/share/backgrounds/gnome/adwaita-l.jxl'</default>")
             write(u / 'share/applications/firefox.desktop')
+            write(u / 'bin/gnome-software', mode=0o755)
+            write(u / 'share/applications/org.gnome.Software.desktop')
+            write(u / 'lib/aarch64-linux-gnu/gnome-software/plugins-23/libgs_plugin_flatpak.so', b'elf')
+            write(root / 'var/lib/flatpak/repo/config',
+                  '[remote "flathub"]\nurl=https://dl.flathub.org/repo/\ngpg-verify=true\n')
+            write(root / 'var/lib/flatpak/repo/flathub.trustedkeys.gpg', b'gpg')
             write(root / 'etc/hostname', 'aurora\n')
             write(u / 'share/glib-2.0/schemas/org.gnome.shell.gschema.xml',
-                  "<key name=\"favorite-apps\" type=\"as\">\n<default>\n[ 'firefox_firefox.desktop', 'org.gnome.Nautilus.desktop' ]\n</default>")
+                  "<key name=\"favorite-apps\" type=\"as\">\n<default>\n[ 'firefox_firefox.desktop', 'org.gnome.Nautilus.desktop', 'snap-store_snap-store.desktop' ]\n</default>")
             write(u / 'share/glib-2.0/schemas/95_aurora-dock.gschema.override',
-                  "[org.gnome.shell]\nfavorite-apps=['firefox.desktop', 'org.gnome.Nautilus.desktop']\n")
+                  "[org.gnome.shell]\nfavorite-apps=['firefox.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Software.desktop']\n")
+            write(root / 'etc/gnome-initial-setup/vendor.conf', '[pages]\nskip=apps\n')
         if profile == 'kde':
             write(u / 'bin/konsole', mode=0o755)
             write(u / 'share/applications/org.kde.konsole.desktop')
@@ -436,6 +443,62 @@ class CheckBasicsTests(unittest.TestCase):
             write(root / 'usr/share/glib-2.0/schemas/10_session.gschema.override',
                   "[org.gnome.shell:ubuntu]\nfavorite-apps = [ 'firefox_firefox.desktop' ]\n")
         self.assert_fails('gnome', mutate, 'org.gnome.shell:ubuntu')
+
+    def test_dock_with_snap_store_fails(self):
+        def mutate(root):
+            write(root / 'usr/share/glib-2.0/schemas/95_aurora-dock.gschema.override',
+                  "[org.gnome.shell]\nfavorite-apps=['firefox.desktop', 'snap-store_snap-store.desktop', 'org.gnome.Software.desktop']\n")
+        self.assert_fails('gnome', mutate, 'snap-store')
+
+    def test_dock_without_gnome_software_fails(self):
+        def mutate(root):
+            write(root / 'usr/share/glib-2.0/schemas/95_aurora-dock.gschema.override',
+                  "[org.gnome.shell]\nfavorite-apps=['firefox.desktop', 'org.gnome.Nautilus.desktop']\n")
+        self.assert_fails('gnome', mutate, 'GNOME Software is missing from the default dock')
+
+    def test_gnome_requires_software_and_flatpak_plugin(self):
+        for path, expected in (
+                ('usr/bin/gnome-software', '/usr/bin/gnome-software'),
+                ('usr/share/applications/org.gnome.Software.desktop', 'org.gnome.Software.desktop'),
+                ('usr/lib/aarch64-linux-gnu/gnome-software/plugins-23/libgs_plugin_flatpak.so', 'libgs_plugin_flatpak.so')):
+            with self.subTest(path=path):
+                self.fresh()
+                self.assert_fails('gnome', lambda root: (root / path).unlink(), expected)
+
+    def test_gnome_requires_flathub_remote_with_gpg(self):
+        cases = (
+            ('missing config', lambda root: (root / 'var/lib/flatpak/repo/config').unlink(), 'Flathub is not configured'),
+            ('missing remote', lambda root: write(root / 'var/lib/flatpak/repo/config', '[core]\n'), 'Flathub remote is missing'),
+            ('wrong url', lambda root: write(root / 'var/lib/flatpak/repo/config',
+                                             '[remote "flathub"]\nurl=https://example.invalid/repo/\ngpg-verify=true\n'),
+             'example.invalid'),
+            ('disabled', lambda root: write(root / 'var/lib/flatpak/repo/config',
+                                            '[remote "flathub"]\nurl=https://dl.flathub.org/repo/\nxa.disable=true\n'),
+             'Flathub remote is disabled'),
+            ('gpg off', lambda root: write(root / 'var/lib/flatpak/repo/config',
+                                           '[remote "flathub"]\nurl=https://dl.flathub.org/repo/\ngpg-verify=false\n'),
+             'disables GPG verification'),
+            ('missing keys', lambda root: (root / 'var/lib/flatpak/repo/flathub.trustedkeys.gpg').unlink(),
+             'flathub.trustedkeys.gpg'),
+            ('empty keys', lambda root: write(root / 'var/lib/flatpak/repo/flathub.trustedkeys.gpg', b''),
+             'flathub.trustedkeys.gpg'),
+        )
+        for label, mutate, expected in cases:
+            with self.subTest(label=label):
+                self.fresh()
+                self.assert_fails('gnome', mutate, expected)
+
+    def test_setup_without_skipping_apps_page_fails(self):
+        self.assert_fails('gnome', lambda root: (root / 'etc/gnome-initial-setup/vendor.conf').unlink(),
+                          "App Center page")
+        self.fresh()
+        self.assert_fails('gnome', lambda root: write(root / 'etc/gnome-initial-setup/vendor.conf',
+                                                      '[pages]\nskip=ubuntu_pro\n'),
+                          "App Center page")
+
+    def test_setup_skipping_multiple_pages_passes(self):
+        self.assert_passes('gnome', lambda root: write(root / 'etc/gnome-initial-setup/vendor.conf',
+                                                       '[pages]\nskip=ubuntu_pro;apps\n'))
 
     def test_gnome_image_without_a_computer_name_fails(self):
         for name in (None, 'localhost\n', 'build_host.example\n'):

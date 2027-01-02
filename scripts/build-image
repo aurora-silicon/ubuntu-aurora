@@ -185,6 +185,7 @@ case $desktop in
       plymouth-theme-aurora aurora-trackpad-click gamemode aurora-gamemode sddm-);;
   gnome) recommends=--install-recommends
     packages+=(ubuntu-desktop-minimal iio-sensor-proxy gnome-extensions-app firefox gnome-backgrounds fwupd
+      gnome-software gnome-software-plugin-flatpak
       aurora-gnome-topbar aurora-trackpad-click
       plymouth plymouth-theme-aurora gamemode aurora-gamemode gstreamer1.0-plugins-bad
       ptyxis gnome-terminal- os-prober- cloud-init- kdump-tools-
@@ -225,16 +226,30 @@ until chroot "$mountroot" env DEBIAN_FRONTEND=noninteractive apt-get install -y 
 done
 rm -f "$mountroot/usr/sbin/policy-rc.d"
 if [[ $desktop == gnome ]]; then
-  # The default dock names Ubuntu's own Firefox (the snap), which Mozilla's
-  # package does not install; GNOME leaves such entries out.
+  # The default dock names Ubuntu's Firefox and App Center snaps, which the
+  # image does not seed; GNOME leaves missing entries out.
   dock=$(chroot "$mountroot" env GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get org.gnome.shell favorite-apps)
   dock=${dock//firefox_firefox.desktop/firefox.desktop}
+  dock=${dock//snap-store_snap-store.desktop/org.gnome.Software.desktop}
   [[ $dock == *"'firefox.desktop'"* ]] || { echo "Firefox is not in the default dock: $dock" >&2; exit 1; }
+  [[ $dock == *"'org.gnome.Software.desktop'"* ]] || { echo "GNOME Software is not in the default dock: $dock" >&2; exit 1; }
+  [[ $dock != *snap-store* ]] || { echo "snap-store is still in the default dock: $dock" >&2; exit 1; }
   printf '[org.gnome.shell]\nfavorite-apps=%s\n\n[org.gnome.shell:ubuntu]\nfavorite-apps=%s\n' "$dock" "$dock" \
     > "$mountroot/usr/share/glib-2.0/schemas/95_aurora-dock.gschema.override"
   chroot "$mountroot" glib-compile-schemas /usr/share/glib-2.0/schemas
   [[ $(chroot "$mountroot" env GSETTINGS_BACKEND=memory XDG_CURRENT_DESKTOP=ubuntu:GNOME gsettings get org.gnome.shell favorite-apps) == "$dock" ]] ||
     { echo 'The default dock was not set' >&2; exit 1; }
+  # Skip Ubuntu's "Open App Center" setup page (the image ships GNOME Software
+  # on the dock instead of seeding the snap App Center).
+  install -Dm644 /dev/stdin "$mountroot/etc/gnome-initial-setup/vendor.conf" <<< $'[pages]\nskip=apps'
+  # Configure Flathub so GNOME Software offers hardware-accelerated Flatpak apps
+  # out of the box alongside aurora-flatpak-gl.
+  attempt=1
+  until chroot "$mountroot" flatpak remote-add --system --if-not-exists flathub \
+    https://dl.flathub.org/repo/flathub.flatpakrepo; do
+    (( attempt++ < 3 ))
+    sleep 10
+  done
 fi
 # Aurora's builds replaced Debian's: the speaker stack, Mesa and the rest.
 for package in alsa-ucm-conf-aurora aurora-audio linux-image-aurora update-aura; do
